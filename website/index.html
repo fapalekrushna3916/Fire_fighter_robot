@@ -91,6 +91,7 @@
 
       <ul class="nav-links" id="navLinks">
         <li><a href="#overview">Overview</a></li>
+        <li><a href="#poster">Poster</a></li>
         <li><a href="#components">Parts</a></li>
         <li><a href="#how">How it works</a></li>
         <li><a href="#simulator">Simulator</a></li>
@@ -129,7 +130,7 @@
 
       <div class="container hero-inner">
         <div class="hero-copy">
-          <p class="pill"><span class="pill-dot"></span>Engineering Project · Group 3 · Arduino Uno</p>
+          <p class="pill"><span class="pill-dot"></span>Sanjivani University · Mechanical Engineering · Group 3</p>
           <h1 class="hero-title">Fire Fighter <span class="grad-text">Robot</span></h1>
           <p class="hero-lead">
             An Arduino robot that watches for flames with two IR sensors, locks its wheels,
@@ -248,6 +249,39 @@
             <a class="btn btn-secondary btn-block" href="#build">Build your own →</a>
           </aside>
         </div>
+
+        <section class="poster-showcase" id="poster" aria-labelledby="posterTitle" data-reveal>
+          <figure class="poster-frame">
+            <button class="poster-open" type="button" id="posterOpen" aria-label="View the project poster full size">
+              <img src="assets/img/poster.jpg" width="449" height="363" loading="lazy"
+                   alt="Project poster: Firefighting Robot. Detect, Respond, Extinguish. An intelligent robot to fight fires and save lives. Sanjivani University Kopargaon, Department of Mechanical Engineering. Team members Vaibhav Ghare and Krushna Fapale.">
+              <span class="poster-zoom" aria-hidden="true">🔍 Click to enlarge</span>
+            </button>
+          </figure>
+
+          <div class="card poster-info">
+            <p class="eyebrow eyebrow-small">🖼️ Project poster</p>
+            <h3 id="posterTitle">Firefighting Robot</h3>
+            <p class="poster-lead">An intelligent robot to fight fires and save lives. Innovating for a safer tomorrow.</p>
+            <ul class="poster-tags" aria-label="Poster tagline">
+              <li class="tag-detect">🔥 Detect</li>
+              <li class="tag-respond">⚡ Respond</li>
+              <li class="tag-extinguish">💧 Extinguish</li>
+            </ul>
+            <dl class="spec-list poster-meta">
+              <div><dt>University</dt><dd>Sanjivani University, Kopargaon</dd></div>
+              <div><dt>Department</dt><dd>Mechanical Engineering</dd></div>
+              <div><dt>Team</dt><dd>Vaibhav Ghare &amp; Krushna Fapale</dd></div>
+            </dl>
+            <p class="poster-hashtags">#FirefightingRobot #Robotics #Innovation #MechanicalEngineering #SanjivaniUniversity</p>
+            <div class="hero-actions">
+              <button class="btn btn-small btn-primary" type="button" id="posterView">🔍 View full size</button>
+              <a class="btn btn-small btn-secondary" href="assets/img/poster.jpg" download="Firefighting-Robot-Poster.jpg">
+                <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Download poster
+              </a>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -820,7 +854,7 @@
         <header class="section-head" data-reveal>
           <p class="eyebrow"><span>11</span> Team</p>
           <h2>The people behind <span class="grad-text">the robot</span></h2>
-          <p>Engineering Project · Group 3</p>
+          <p>Department of Mechanical Engineering · Sanjivani University, Kopargaon · Group 3</p>
         </header>
 
         <div class="team-grid" data-reveal>
@@ -886,7 +920,7 @@
           <svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg>
           <span class="brand-text">FIRE<span>TECH</span></span>
         </a>
-        <p class="footer-about">Fire Fighter Robot: an Arduino-based fire detection and extinguishing project by Engineering Group 3.</p>
+        <p class="footer-about">Fire Fighter Robot: an Arduino-based fire detection and extinguishing project by Group 3, Department of Mechanical Engineering, Sanjivani University, Kopargaon.</p>
       </div>
       <div>
         <h3>Explore</h3>
@@ -930,6 +964,17 @@
   </dialog>
 
   <!-- Command palette -->
+  <!-- Poster lightbox -->
+  <dialog class="lightbox" id="posterModal" aria-label="Project poster">
+    <div class="lightbox-inner">
+      <button class="icon-btn modal-close" type="button" data-close aria-label="Close">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <img src="assets/img/poster.jpg" width="449" height="363" alt="Firefighting Robot project poster, full size">
+      <p class="lightbox-caption">Firefighting Robot · Sanjivani University, Kopargaon · Department of Mechanical Engineering</p>
+    </div>
+  </dialog>
+
   <dialog class="palette" id="palette" aria-label="Quick jump">
     <div class="palette-inner">
       <label class="palette-search">

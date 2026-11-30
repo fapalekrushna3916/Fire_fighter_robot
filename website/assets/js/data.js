@@ -504,6 +504,7 @@ window.FT = window.FT || {};
   /* ---------- Command palette ---------- */
   FT.palette = [
     { icon: "🧭", label: "Overview", href: "#overview" },
+    { icon: "🖼️", label: "Project poster", href: "#poster" },
     { icon: "🧩", label: "Parts", href: "#components" },
     { icon: "🔁", label: "How it works", href: "#how" },
     { icon: "🎮", label: "Simulator", href: "#simulator" },

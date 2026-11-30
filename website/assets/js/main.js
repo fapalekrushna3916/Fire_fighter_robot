@@ -784,6 +784,27 @@
     img.addEventListener("error", () => img.parentElement.classList.add("is-fallback"));
   });
 
+  /* ---------- Poster lightbox ---------- */
+  const posterModal = $("#posterModal");
+
+  function openPoster() {
+    if (!posterModal) return;
+    if (typeof posterModal.showModal === "function") {
+      posterModal.showModal();
+    } else {
+      posterModal.setAttribute("open", "");
+    }
+  }
+
+  FT.openPoster = openPoster;
+  $("#posterOpen")?.addEventListener("click", openPoster);
+  $("#posterView")?.addEventListener("click", openPoster);
+  posterModal?.addEventListener("click", (event) => {
+    if (event.target === posterModal || event.target.closest("[data-close]")) {
+      posterModal.close();
+    }
+  });
+
   /* ---------- Quiz ---------- */
   const quizCard = $("#quizCard");
   let quiz = null;

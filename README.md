@@ -16,7 +16,10 @@
 
 **An Arduino Uno robot that spots a flame with two IR sensors, locks its wheels,<br>sweeps a servo-aimed nozzle and fires a 3-second burst of water.**
 
+<sub>Group 3 · Department of Mechanical Engineering · Sanjivani University, Kopargaon</sub>
+
 [🌐 Website](https://fapalekrushna3916.github.io/Fire_fighter_robot/) ·
+[🖼️ Poster](#poster) ·
 [🎮 Simulator](https://fapalekrushna3916.github.io/Fire_fighter_robot/#simulator) ·
 [🔌 Wiring](docs/WIRING.md) ·
 [🛠️ Build guide](docs/BUILD_GUIDE.md) ·
@@ -39,6 +42,16 @@
 | 🛠️ | **Build checklist** | Ten steps from parts box to first spray, with progress saved in your browser. |
 | ❓ | **Quiz & FAQ** | Eight viva-style questions plus troubleshooting answers. |
 | 🌗 | **Comfort features** | Light/dark theme, mobile layout, <kbd>Ctrl</kbd> + <kbd>K</kbd> quick jump, keyboard shortcuts. |
+
+<a name="poster"></a>
+
+## 🖼️ Project poster
+
+<div align="center">
+  <img src="website/assets/img/poster.jpg" width="440" alt="Firefighting Robot project poster: Detect, Respond, Extinguish. An intelligent robot to fight fires and save lives. Sanjivani University Kopargaon, Department of Mechanical Engineering. Team: Vaibhav Ghare and Krushna Fapale.">
+  <br>
+  <sub><b>Firefighting Robot</b> · Detect · Respond · Extinguish<br>Sanjivani University, Kopargaon · Department of Mechanical Engineering</sub>
+</div>
 
 ## 📸 Preview
 
@@ -264,7 +277,7 @@ Ideas, fixes and photos of your own build are welcome! Read [`CONTRIBUTING.md`](
   </tr>
 </table>
 
-FIRETECH · Engineering Project · Group 3
+FIRETECH · Group 3 · Department of Mechanical Engineering · Sanjivani University, Kopargaon
 
 ## 📜 License & credits
 
