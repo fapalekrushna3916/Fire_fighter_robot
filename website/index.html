@@ -10,7 +10,7 @@
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Fire Fighter Robot · FIRETECH">
-  <meta property="og:description" content="An Arduino robot that spots a flame, sweeps its nozzle and fires a burst of water. Try the interactive simulator.">
+  <meta property="og:description" content="An Arduino robot that spots a flame, turns toward it, closes in and fires a burst of water. Try the interactive simulator.">
   <meta property="og:url" content="https://fapalekrushna3916.github.io/Fire_fighter_robot/">
   <meta property="og:image" content="https://fapalekrushna3916.github.io/Fire_fighter_robot/assets/img/social-preview.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -133,7 +133,7 @@
           <p class="pill"><span class="pill-dot"></span>Sanjivani University · Mechanical Engineering · Group 3</p>
           <h1 class="hero-title">Fire Fighter <span class="grad-text">Robot</span></h1>
           <p class="hero-lead">
-            An Arduino robot that watches for flames with two IR sensors, locks its wheels,
+            An Arduino robot that spots a flame with two IR sensors, turns toward it, closes in,
             sweeps a servo-aimed nozzle and fires a <strong>3-second burst of water</strong>.
             Explore every part, trace the wiring and run the real firmware logic right in your browser.
           </p>
@@ -192,12 +192,13 @@
                 <mark>Arduino Uno</mark> as its brain and two <mark>IR flame sensors</mark> as its eyes.
               </p>
               <p>
-                When either sensor sees a flame, the robot stops its motors, the servo swings the nozzle
-                across the fire zone and the mini water pump is switched on through a driver circuit.
+                When a sensor sees a flame, the robot turns toward it. Once the flame is straight ahead, the servo
+                swings the nozzle across the fire zone and the mini water pump fires through a driver circuit.
+                If the flame survives, the robot drives closer and tries again.
               </p>
               <ul class="check-list">
                 <li>Detects the infrared light emitted by a flame</li>
-                <li>Responds automatically, with no human input</li>
+                <li>Turns and moves toward the fire on its own</li>
                 <li>Combines mechanical design, electronics and programming</li>
               </ul>
             </div>
@@ -219,7 +220,7 @@
               <ul class="objective-grid">
                 <li><span>🔥</span><b>Fire detection</b>Sense a flame with electronic flame sensors.</li>
                 <li><span>🤖</span><b>Automation</b>Run the whole response from an Arduino controller.</li>
-                <li><span>🚗</span><b>Movement control</b>Drive and stop the robot with DC motors.</li>
+                <li><span>🚗</span><b>Move towards fire</b>Turn and drive toward the flame with DC motors.</li>
                 <li><span>💧</span><b>Water spraying</b>Demonstrate a pump-and-nozzle mechanism.</li>
                 <li><span>⚙️</span><b>Mechanical design</b>Plan and assemble the chassis and mounts.</li>
                 <li><span>🛡️</span><b>Safety assistance</b>Explore robots for hazardous environments.</li>
@@ -242,6 +243,7 @@
               <div><dt>Controller</dt><dd>Arduino Uno (ATmega328P)</dd></div>
               <div><dt>Sensing</dt><dd>2 × IR flame sensor, active LOW</dd></div>
               <div><dt>Drive</dt><dd>L298N + 2 × TT geared motors</dd></div>
+              <div><dt>Seeking</dt><dd>Pivot to the flame, close in if needed</dd></div>
               <div><dt>Nozzle</dt><dd>Servo sweep 45° → 135° → 90°</dd></div>
               <div><dt>Water</dt><dd>Mini pump via driver on D7</dd></div>
               <div><dt>Firmware</dt><dd>C++ · Arduino IDE · 9600 baud log</dd></div>
@@ -356,10 +358,10 @@
                 <text x="535" y="164" class="flow-title">🧠 Arduino Uno</text>
                 <text x="535" y="190" class="flow-sub">reads &amp; decides</text>
               </g>
-              <g class="flow-node" data-node="motors" tabindex="0" role="button" aria-label="Stage 4: motor control">
+              <g class="flow-node" data-node="motors" tabindex="0" role="button" aria-label="Stage 4: move towards the fire">
                 <rect x="700" y="16" width="210" height="80" rx="14"/>
                 <text x="805" y="50" class="flow-title">⚙️ L298N + motors</text>
-                <text x="805" y="76" class="flow-sub">stop</text>
+                <text x="805" y="76" class="flow-sub">turn &amp; close in</text>
               </g>
               <g class="flow-node" data-node="servo" tabindex="0" role="button" aria-label="Stage 5: servo sweep">
                 <rect x="700" y="130" width="210" height="80" rx="14"/>
@@ -396,7 +398,8 @@
           <h2>Run the firmware <span class="grad-text">in your browser</span></h2>
           <p>
             A digital twin of <code>FireFighterRobot.ino</code>: same pins, same timings, same <code>loop()</code>.
-            Drag the flames, turn the robot and watch the pins, the code and the Serial Monitor react.
+            Move a flame and watch the robot turn toward it, spray, and close in if it falls short,
+            while the pins, the code and the Serial Monitor update live.
           </p>
         </header>
 
@@ -446,8 +449,8 @@
                 </label>
               </div>
               <p class="sim-hint">
-                <b>Try:</b> drag a flame in front of the robot · drag the ring to rotate · click empty floor to add a flame ·
-                double-click a flame to remove it · keys <kbd>Space</kbd> <kbd>Q</kbd>/<kbd>E</kbd> <kbd>F</kbd> <kbd>Del</kbd>
+                <b>Try:</b> drag a flame to the edge of a sensor cone and watch the robot turn · drag the robot or its ring ·
+                click empty floor to add a flame · double-click a flame to remove it · keys <kbd>Space</kbd> <kbd>Q</kbd>/<kbd>E</kbd> <kbd>F</kbd> <kbd>Del</kbd>
               </p>
             </div>
 
@@ -805,7 +808,7 @@
         <header class="section-head" data-reveal>
           <p class="eyebrow"><span>09</span> Quick quiz</p>
           <h2>How well do you know <span class="grad-text">the robot?</span></h2>
-          <p>Eight questions, great for viva prep. Your best score is saved in this browser.</p>
+          <p>Ten questions, great for viva prep. Your best score is saved in this browser.</p>
         </header>
         <div class="card quiz-card" id="quizCard" data-reveal aria-live="polite"></div>
       </div>
@@ -829,8 +832,12 @@
             <div class="faq-body"><p>Most IR flame modules are <em>active LOW</em>: their DO pin sits HIGH (1) and drops LOW (0) when infrared from a flame crosses the threshold. That is why the code uses <code>#define FLAME_ACTIVE LOW</code>.</p></div>
           </details>
           <details class="faq">
-            <summary>The robot never drives around. Is something broken?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
-            <div class="faq-body"><p>No, that is how v1.0 works. The sketch calls <code>stopMotors()</code> in both branches, so it acts as a stationary fire guard. Driving and navigation are on the <a href="#impact">roadmap</a>.</p></div>
+            <summary>How does it find the fire with only two sensors?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-body"><p>Both sensors face forward, about 14 cm apart. If only one sees the flame, it is off to that side, so the robot pivots toward it in 80 ms steps. When both see it (or it jumps to the other sensor right after a turn) the flame is straight ahead, so the robot sweeps and sprays. If the flame survives, it drives 300 ms closer and sprays again. Watch it in the <a href="#simulator">simulator</a>.</p></div>
+          </details>
+          <details class="faq">
+            <summary>It turns away from the flame, or drives backwards.<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-body"><p>A motor is wired the other way round. Swap that motor's two wires on the L298N terminal (OUT1/OUT2 or OUT3/OUT4). If the whole robot reacts to the wrong side, swap the A0 and A1 sensor wires.</p></div>
           </details>
           <details class="faq">
             <summary>It triggers in sunlight or under lamps.<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>

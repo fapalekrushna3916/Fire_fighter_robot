@@ -8,16 +8,30 @@ All pin numbers come from [`firmware/FireFighterRobot/config.h`](../firmware/Fir
 
 | Arduino pin | Macro in `config.h` | Connects to | Type | Notes |
 |:-:|---|---|---|---|
-| A0 | `LEFT_FLAME` | Left flame sensor **DO** | Digital input | Reads LOW when a flame is seen |
-| A1 | `RIGHT_FLAME` | Right flame sensor **DO** | Digital input | Reads LOW when a flame is seen |
+| A0 | `LEFT_FLAME` | Left flame sensor **DO** (front-left, facing forward) | Digital input | Reads LOW when a flame is seen |
+| A1 | `RIGHT_FLAME` | Right flame sensor **DO** (front-right, facing forward) | Digital input | Reads LOW when a flame is seen |
 | D2 | `IN1` | L298N IN1 | Output | Motor A (left) direction |
 | D3 | `IN2` | L298N IN2 | Output | Motor A (left) direction |
 | D4 | `IN3` | L298N IN3 | Output | Motor B (right) direction |
 | D5 | `IN4` | L298N IN4 | Output | Motor B (right) direction |
-| D9 | `ENA` | L298N ENA | PWM | Motor A enable: **remove the ENA jumper** |
-| D10 | `ENB` | L298N ENB | PWM | Motor B enable: **remove the ENB jumper** |
+| D9 | `ENA` | L298N ENA | Output | Left motor on/off: **remove the ENA jumper** |
+| D10 | `ENB` | L298N ENB | Output | Right motor on/off: **remove the ENB jumper** |
 | D6 | `SERVO_PIN` | Servo signal wire (orange/yellow) | PWM | Sweeps 45° → 135° → 90° |
 | D7 | `PUMP_PIN` | Pump driver input (MOSFET gate, transistor base resistor or relay IN) | Output | HIGH = pump ON |
+
+> [!NOTE]
+> **Why no speed control?** On the Arduino Uno, the Servo library uses Timer1, which disables PWM on D9 and D10. The firmware therefore switches each motor fully on or off, and every move is a timed pulse: an 80 ms pivot (`TURN_STEP_MS`) or a 300 ms approach (`APPROACH_STEP_MS`).
+
+### Motor directions used by the firmware
+
+| Move | IN1 IN2 (left) | IN3 IN4 (right) | ENA · ENB |
+|---|---|---|---|
+| Approach (forward) | 1 0 | 1 0 | 1 · 1 |
+| Pivot left | 0 1 | 1 0 | 1 · 1 |
+| Pivot right | 1 0 | 0 1 | 1 · 1 |
+| Stop | 0 0 | 0 0 | 0 · 0 |
+
+If the robot turns away from a flame or drives backwards, swap that motor's two wires on its L298N terminal.
 
 ## Power and ground
 

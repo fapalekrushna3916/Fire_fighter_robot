@@ -5,7 +5,7 @@
 Ten steps from a box of parts to the first spray. Plan for **about 3½ hours**.
 
 > [!CAUTION]
-> Test only with a small candle on a non-flammable surface, with an adult present and water nearby. Never test near paper, fabric or other flammable materials.
+> The robot **drives toward flames**. Test only with a small candle in a heavy metal holder on a non-flammable surface, with an adult present, water nearby and the power switch within reach. Never test near paper, fabric or other flammable materials.
 
 ## Progress
 
@@ -48,10 +48,14 @@ Fix the Arduino, the L298N and the battery holder with standoffs or double-sided
 - **Remove the ENA/ENB jumpers**, then ENA → D9 and ENB → D10.
 - Battery + → L298N +12V, battery − → GND, and join the L298N GND to the Arduino GND.
 
+> 💡 The Servo library disables PWM on D9/D10, so the sketch switches the motors fully on and off and moves in short timed pulses (80 ms turns, 300 ms approaches).
+
 ### 5. Fit the flame sensors · ⏱ 15 min
-Mount one sensor at the front-left and one at the front-right, each angled about 15° outward.
+Mount one sensor at the front-left and one at the front-right corner, **both facing straight ahead**, about 14 cm apart.
 - Left DO → A0, right DO → A1.
 - VCC → 5V, GND → GND.
+
+> 💡 Facing forward gives a wide zone where both sensors see a flame straight ahead. That is how the robot knows it is aimed and ready to spray.
 
 ### 6. Install the servo & nozzle · ⏱ 20 min
 - Mount the servo at the front centre and fix the nozzle to its horn.
@@ -79,16 +83,18 @@ If you changed any wiring, update [`config.h`](../firmware/FireFighterRobot/conf
 ### 9. Calibrate the sensors · ⏱ 15 min
 - Open the Serial Monitor at **9600 baud**.
 - With no flame you should see `Left: 1 Right: 1`.
-- Turn each sensor's potentiometer until a candle about 50 cm away reads `0`.
+- Turn each sensor's potentiometer until a candle about 50 cm away reads `0`. Match this to your spray reach: the sensors only tell the robot the direction, not the distance.
 
 > 💡 Calibrate indoors, away from sunlight and bright lamps. Try the ☀️ *Sunlight* switch in the [simulator](https://fapalekrushna3916.github.io/Fire_fighter_robot/#simulator) to see why.
 
 ### 10. Run a safe test · ⏱ 10 min
-Place a small candle on a non-flammable surface in front of the robot. It should:
-1. stop (motors are already stopped in v1.0),
-2. sweep the nozzle 45° → 135° → 90°,
-3. spray water for 3 seconds,
-4. read the sensors again and repeat while the flame is still seen.
+Place the candle (in its metal holder) about 40 cm away, slightly to one side. The robot should:
+1. pivot toward the candle in short steps until both sensors see it,
+2. sweep the nozzle 45° → 135° → 90° and spray for 3 seconds,
+3. if the flame survives, drive about 12 cm closer and spray again,
+4. stop and wait once the flame is out.
+
+If it turns *away* from the candle, swap that motor's two wires on the L298N (or swap the A0/A1 sensor wires if it reacts to the wrong side). Tune `TURN_STEP_MS` and `APPROACH_STEP_MS` in `config.h` for your motors.
 
 > 💡 Film the test. It is great evidence for your project report!
 

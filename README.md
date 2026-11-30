@@ -14,7 +14,7 @@
 ![Firmware](https://img.shields.io/badge/firmware-C%2B%2B-00599C?logo=cplusplus&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
-**An Arduino Uno robot that spots a flame with two IR sensors, locks its wheels,<br>sweeps a servo-aimed nozzle and fires a 3-second burst of water.**
+**An Arduino Uno robot that spots a flame with two IR sensors, turns toward it, closes in,<br>sweeps a servo-aimed nozzle and fires a 3-second burst of water.**
 
 <sub>Group 3 · Department of Mechanical Engineering · Sanjivani University, Kopargaon</sub>
 
@@ -35,7 +35,7 @@
 
 | | Feature | What you can do |
 |:-:|---|---|
-| 🎮 | **Live firmware simulator** | Run the real `loop()` in your browser. Drag flames, rotate the robot, turn the sensor pot, switch on sunlight noise, and watch the pins, the code trace and the Serial Monitor react. |
+| 🎮 | **Live firmware simulator** | Run the real `loop()` in your browser and watch the robot turn toward a flame, spray and close in. Drag flames, move the robot, turn the sensor pot or switch on sunlight noise while the pins, the code trace and the Serial Monitor update live. |
 | 🔌 | **Wiring explorer** | Hover any wire to trace it, filter by signal type, or click a module to list only its pins. |
 | 💻 | **Code tour** | The sketch is loaded straight from this repo, with syntax highlighting and a 16-step guided explanation. |
 | 🧩 | **Parts explorer** | Search and filter every component; open a card for specs, connections and build tips. |
@@ -76,40 +76,48 @@
 
 ## ⚙️ How it works
 
+**Detect → Move towards fire → Pump → Extinguish** (firmware v2.0)
+
 ```mermaid
 flowchart TD
     A(["Power on"]) --> B["setup(): pins, Serial at 9600 baud,<br/>nozzle at 90°, motors stopped"]
     B --> C{{"loop()"}}
     C --> D["Read left (A0) and right (A1) flame sensors"]
     D --> E["Print: Left: x Right: y"]
-    E --> F{"Either sensor LOW?"}
-    F -- "No" --> G["Pump OFF · motors stopped · nozzle 90°"]
-    F -- "Yes: fire!" --> H["stopMotors()"]
-    H --> I["sweepNozzle(): 45° → 135° → 90°<br/>(700 ms per side)"]
+    E --> F{"Where is the flame?"}
+    F -- "Both sensors, or overshot<br/>right after a turn" --> G{"Survived the<br/>last burst?"}
+    G -- "Yes" --> H["approachFire(): both wheels 300 ms"]
+    G -- "No" --> I
+    H --> I["sweepNozzle(): 45° → 135° → 90°"]
     I --> J["sprayWater(): pump ON for 3 s"]
-    G --> K["delay(100 ms)"]
-    J --> K
-    K --> C
+    F -- "Left only" --> K["turnLeft(): pivot 80 ms"]
+    F -- "Right only" --> L["turnRight(): pivot 80 ms"]
+    F -- "None" --> M["Pump OFF · motors stopped · nozzle 90°"]
+    J --> N["Remember: attacked? which way did it turn?<br/>delay(100 ms)"]
+    K --> N
+    L --> N
+    M --> N
+    N --> C
 ```
 
 <details>
-<summary><b>⏱️ Timing of one fire response (about 4.5 s)</b></summary>
+<summary><b>⏱️ Timing of one fire attack (about 4.5 s, or 4.8 s with closing in)</b></summary>
 
 | Step | Pins | Duration |
 |---|---|---|
-| `stopMotors()` | D9, D10, D2–D5 → LOW | instant |
+| `approachFire()` (only if the last burst failed) | D2–D5 = 1 0 1 0, D9 + D10 HIGH | 300 ms |
 | Servo to 45° | D6 | 700 ms |
 | Servo to 135° | D6 | 700 ms |
 | Servo back to 90° | D6 | instant |
 | Pump ON | D7 → HIGH | 3000 ms |
 | Pump OFF, then loop delay | D7 → LOW | 100 ms |
-| **Total** | | **≈ 4.5 s** |
+| **Total** | | **≈ 4.5 s (4.8 s)** |
 
-While `delay()` runs, the sensors are not read, so the robot finishes the whole burst before it looks again.
+A steering step is an 80 ms pivot plus the 100 ms loop delay, so the robot corrects its aim about five times per second. While `delay()` runs the sensors are not read, so it always finishes a burst before it looks again.
 </details>
 
 > [!NOTE]
-> Version 1.0 is a **stationary fire guard**: `stopMotors()` runs in both branches, so the wheels never turn, and the jet points straight ahead after the sweep. Driving toward the flame is on the [roadmap](#roadmap).
+> Two digital flame sensors tell the robot **which way** the flame is, but not **how far**. So v2.0 sprays first and only drives closer if the flame survives the burst. Set the sensors' range to roughly your spray reach (about 50 cm) for the best results. The original stationary sketch (v1.0) is in the [commit history](https://github.com/fapalekrushna3916/Fire_fighter_robot/commits/main) and the [changelog](CHANGELOG.md).
 
 ## 🧰 Hardware
 
@@ -137,7 +145,7 @@ While `delay()` runs, the sensors are not read, so the robot finishes the whole 
 | A1 | `RIGHT_FLAME` | Right flame sensor DO |
 | D2 · D3 | `IN1` · `IN2` | L298N motor A direction |
 | D4 · D5 | `IN3` · `IN4` | L298N motor B direction |
-| D9 · D10 | `ENA` · `ENB` | L298N enable pins (remove the jumpers) |
+| D9 · D10 | `ENA` · `ENB` | L298N motor on/off (remove the jumpers) |
 | D6 | `SERVO_PIN` | Servo signal |
 | D7 | `PUMP_PIN` | Pump driver input |
 
@@ -155,6 +163,9 @@ flowchart LR
 
 > [!WARNING]
 > **Never connect the pump directly to D7.** An Arduino pin supplies about 20 mA; the pump needs far more. D7 only switches a MOSFET, transistor or relay, and every ground must be connected together.
+
+> [!TIP]
+> `Servo.h` uses Timer1, which disables PWM on D9/D10 on the Uno. That's why the sketch moves in short, timed full-power pulses instead of using speed control.
 
 More detail, including power wiring: [`docs/WIRING.md`](docs/WIRING.md).
 
@@ -217,6 +228,7 @@ Fire_fighter_robot/
 │   ├── ISSUE_TEMPLATE/            ← bug and idea forms
 │   └── assets/banner.svg
 ├── CONTRIBUTING.md
+├── CHANGELOG.md
 ├── CODE_OF_CONDUCT.md
 ├── CITATION.cff
 └── LICENSE
@@ -229,13 +241,14 @@ Every push to `main` redeploys the website, and every change under `firmware/` i
 ## 🛣️ Roadmap
 
 - [x] Flame detection with two IR sensors
+- [x] Turn toward the flame and close in when out of reach (v2.0)
 - [x] Servo nozzle sweep and 3-second water burst
 - [x] Interactive website with a firmware simulator
 - [ ] Bluetooth / Wi-Fi monitoring and manual driving
 - [ ] Camera for remote visual monitoring
 - [ ] Temperature, smoke and gas sensors
-- [ ] Obstacle avoidance and driving toward the flame
-- [ ] Aim the spray at the side that sees the fire
+- [ ] Distance sensor so it stops at the ideal spraying range
+- [ ] Obstacle avoidance and a room search when no flame is in view
 - [ ] Mobile app with live sensor readings
 
 Want one of these sooner? [Open an idea](https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=feature_request.yml) or 👍 an existing one.
@@ -243,11 +256,12 @@ Want one of these sooner? [Open an idea](https://github.com/fapalekrushna3916/Fi
 ## ⚠️ Safety & limitations
 
 > [!CAUTION]
-> This is an **educational prototype**, not a firefighting device. Test only with a small candle on a non-flammable surface, with an adult present and water nearby.
+> This is an **educational prototype**, not a firefighting device. It **drives toward flames**, so test only with a small candle in a heavy metal holder on a non-flammable surface, with an adult present, water nearby and the power switch within reach.
 
 - Detection depends on distance and ambient light; sunlight and incandescent lamps can trigger the sensors.
 - The water tank is small, and run time depends on the battery.
-- The robot does not move toward the fire in v1.0, and it sprays straight ahead after the sweep.
+- With no distance sensor it may spend one burst out of reach before closing in, and a flame closer than about 13 cm sits between the two sensors' views.
+- It only sees flames within roughly ±30° of where it is pointing; it does not search the room.
 
 ## 🤝 Contributing
 

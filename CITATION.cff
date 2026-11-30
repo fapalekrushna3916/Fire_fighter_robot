@@ -9,14 +9,15 @@ authors:
   - given-names: Vaibhav
     family-names: Ghare
     affiliation: "Sanjivani University, Kopargaon"
-version: 1.0.0
+version: 2.0.0
 date-released: 2026-11-30
 license: MIT
 repository-code: "https://github.com/fapalekrushna3916/Fire_fighter_robot"
 url: "https://fapalekrushna3916.github.io/Fire_fighter_robot/"
 abstract: >-
-  An Arduino Uno robot that detects flame with two IR sensors, stops its
-  motors, sweeps a servo-aimed nozzle and runs a water pump for three seconds.
+  An Arduino Uno robot that detects flame with two IR sensors, turns toward it,
+  sweeps a servo-aimed nozzle, runs a water pump for three seconds and closes
+  in when a burst falls short.
   Includes firmware, wiring and build documentation, and an interactive
   website with a browser-based firmware simulator.
 keywords:

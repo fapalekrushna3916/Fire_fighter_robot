@@ -1,7 +1,8 @@
 /* ==========================================================================
    FIRETECH · firmware simulator ("digital twin")
-   Emulates FireFighterRobot.ino line by line: same pins, same timings,
-   same loop(). The physics (IR levels, spray, tank) are simplified models
+   Emulates FireFighterRobot.ino v2.0 line by line: same pins, same timings,
+   same loop(). The robot steers toward a flame, closes in and sprays.
+   The physics (IR levels, wheel speed, spray, tank) are simplified models
    for teaching, not measurements of the real robot.
    ========================================================================== */
 (function () {
@@ -18,6 +19,8 @@
   const LOW = 0;
   const HIGH = 1;
   const FLAME_ACTIVE = LOW;
+  const TURN_STEP_MS = 80;
+  const APPROACH_STEP_MS = 300;
   const SERVO_CENTER_DEG = 90;
   const SERVO_SWEEP_START_DEG = 45;
   const SERVO_SWEEP_END_DEG = 135;
@@ -30,11 +33,14 @@
   const MOBILE_VIEW_W = 150;               // cm visible on narrow screens (camera follows the robot)
   const D0 = 60;                           // cm: on-axis range of a full flame at the mid pot setting
   const CONE_HALF = 30;                    // ° half-angle of each sensor's field of view
-  const SENSOR_SPLAY = 10;                 // ° each sensor is turned outward
-  const SPRAY_REACH = 70;                  // cm
+  const SENSOR_SPLAY = 0;                  // ° sensors face straight ahead
+  const WHEEL_SPEED = 40;                  // cm/s at full power (ENA/ENB HIGH)
+  const TRACK = 22;                        // cm between the wheels
+  const SPRAY_REACH = 55;                  // cm: typical mini pump jet
   const SPRAY_HALF = 7;                    // ° half-angle of the water jet
+  const SPLASH_RADIUS = 6;                 // cm: the jet still soaks a small flame this close to its line
   const SERVO_SPEED = 600;                 // °/s, typical micro servo
-  const TANK_ML = 300;
+  const TANK_ML = 500;
   const PUMP_FLOW = 25;                    // ml/s
   const MAX_FLAMES = 6;
 
@@ -43,17 +49,27 @@
     { id: "readL", text: "  int leftValue = digitalRead(LEFT_FLAME);", val: "left" },
     { id: "readR", text: "  int rightValue = digitalRead(RIGHT_FLAME);", val: "right" },
     { id: "print", text: "  Serial.print(...);  // \"Left: x Right: y\"" },
-    { id: "decide", text: "  bool fireDetected =" },
-    { id: "decide", text: "    (leftValue == FLAME_ACTIVE || rightValue == FLAME_ACTIVE);", val: "fire" },
-    { id: "if", text: "  if (fireDetected) {" },
-    { id: "stop", text: "    stopMotors();" },
-    { id: "sweep", text: "    sweepNozzle();  // 45° → 135° → 90°" },
-    { id: "spray", text: "    sprayWater();   // pump ON for 3 s" },
+    { id: "seesL", text: "  bool leftSees = (leftValue == FLAME_ACTIVE);", val: "leftSees" },
+    { id: "seesR", text: "  bool rightSees = (rightValue == FLAME_ACTIVE);", val: "rightSees" },
+    { id: "overshot", text: "  bool overshot = (leftSees && lastTurn == 1) ||" },
+    { id: "overshot", text: "                  (rightSees && lastTurn == -1);", val: "overshot" },
+    { id: "ahead", text: "  bool fireAhead = (leftSees && rightSees) || overshot;", val: "fireAhead" },
+    { id: "turn0", text: "  int turn = 0;" },
+    { id: "ifAhead", text: "  if (fireAhead) {" },
+    { id: "approach", text: "    if (attackedLastLoop) approachFire();  // survived: close in" },
+    { id: "sweep", text: "    sweepNozzle();   // 45° → 135° → 90°" },
+    { id: "spray", text: "    sprayWater();    // pump ON for 3 s" },
+    { id: "elifL", text: "  } else if (leftSees) {" },
+    { id: "turnL", text: "    turnLeft();  turn = -1;   // pivot 80 ms" },
+    { id: "elifR", text: "  } else if (rightSees) {" },
+    { id: "turnR", text: "    turnRight(); turn = 1;    // pivot 80 ms" },
     { id: "else", text: "  } else {" },
     { id: "pumpLow", text: "    digitalWrite(PUMP_PIN, LOW);" },
     { id: "stop2", text: "    stopMotors();" },
     { id: "center", text: "    waterServo.write(SERVO_CENTER_DEG);" },
     { id: "close", text: "  }" },
+    { id: "rememberA", text: "  attackedLastLoop = fireAhead;", val: "attacked" },
+    { id: "rememberT", text: "  lastTurn = turn;", val: "lastTurn" },
     { id: "delay", text: "  delay(LOOP_DELAY_MS);  // 100 ms" },
     { id: "end", text: "}" },
   ];
@@ -61,6 +77,8 @@
   /* ---------- State ---------- */
   const robot = { x: 120, y: 112, heading: 0 };
   const view = { k: 1, ox: 0, oy: 0, w: WORLD.w, h: WORLD.h, zoomed: false };
+  const wheelTravel = { l: 0, r: 0 };
+  let trail = [];
   let flames = [];
   let chars = [];
   let smokes = [];
@@ -81,6 +99,7 @@
   let cssWidth = 0;
   let cssHeight = 0;
   let lastFrame = 0;
+  let drag = null;
   let isLight = document.documentElement.dataset.theme === "light";
 
   const ambient = [0, 0];
@@ -95,15 +114,24 @@
     blocking: null,
     leftValue: HIGH,
     rightValue: HIGH,
-    fire: false,
+    leftSees: false,
+    rightSees: false,
+    overshot: false,
+    fireAhead: false,
+    attackedLastLoop: false,
+    turn: 0,
+    lastTurn: 0,
+    mode: "idle",
     pump: false,
+    motorL: 0,
+    motorR: 0,
     servoTarget: SERVO_CENTER_DEG,
     servoAngle: SERVO_CENTER_DEG,
     opsExecuted: 0,
   };
 
   /* ---------- Geometry helpers ---------- */
-  const rad = (deg) => (deg * Math.PI) / 180;
+  const rad = (degrees) => (degrees * Math.PI) / 180;
   const deg = (radians) => (radians * 180) / Math.PI;
   const wrapDeg = (angle) => ((((angle + 180) % 360) + 360) % 360) - 180;
   const compass = (dx, dy) => deg(Math.atan2(dx, -dy));
@@ -160,7 +188,9 @@
       const alpha = wrapDeg(compass(dx, dy) - sensor.heading);
       if (Math.abs(alpha) >= CONE_HALF) return;
       const cone = Math.cos(rad((alpha * 90) / CONE_HALF));
-      level += flame.intensity * Math.pow(D0 / Math.max(distance, 6), 2) * cone;
+      // A burning flame stays bright in infrared until it is actually out;
+      // `intensity` only tracks how much water it still needs.
+      level += Math.pow(D0 / Math.max(distance, 6), 2) * cone;
     });
     return level;
   }
@@ -187,6 +217,11 @@
     fw.servoTarget = angle;
   }
 
+  function setDrive(left, right) {
+    fw.motorL = left;
+    fw.motorR = right;
+  }
+
   function serialPrintln(text) {
     serialQueue.push({ time: simTime, text });
   }
@@ -194,19 +229,66 @@
   const PROGRAM = {
     readL: { line: "readL", run: () => { fw.leftValue = digitalReadSensor(0); return { next: "readR" }; } },
     readR: { line: "readR", run: () => { fw.rightValue = digitalReadSensor(1); return { next: "print" }; } },
-    print: { line: "print", run: () => { serialPrintln(`Left: ${fw.leftValue} Right: ${fw.rightValue}`); return { next: "decide" }; } },
-    decide: { line: "decide", run: () => { fw.fire = fw.leftValue === FLAME_ACTIVE || fw.rightValue === FLAME_ACTIVE; return { next: "if" }; } },
-    if: { line: "if", run: () => ({ next: fw.fire ? "stop" : "else" }) },
-    stop: { line: "stop", run: () => ({ next: "sweepA" }) },
+    print: { line: "print", run: () => { serialPrintln(`Left: ${fw.leftValue} Right: ${fw.rightValue}`); return { next: "seesL" }; } },
+    seesL: { line: "seesL", run: () => { fw.leftSees = fw.leftValue === FLAME_ACTIVE; return { next: "seesR" }; } },
+    seesR: { line: "seesR", run: () => { fw.rightSees = fw.rightValue === FLAME_ACTIVE; return { next: "overshot" }; } },
+    overshot: {
+      line: "overshot",
+      run: () => {
+        fw.overshot = (fw.leftSees && fw.lastTurn === 1) || (fw.rightSees && fw.lastTurn === -1);
+        return { next: "ahead" };
+      },
+    },
+    ahead: { line: "ahead", run: () => { fw.fireAhead = (fw.leftSees && fw.rightSees) || fw.overshot; return { next: "turn0" }; } },
+    turn0: { line: "turn0", run: () => { fw.turn = 0; return { next: "ifAhead" }; } },
+    ifAhead: {
+      line: "ifAhead",
+      run: () => {
+        if (fw.fireAhead) {
+          fw.mode = "fight";
+          return { next: "maybeApproach" };
+        }
+        return { next: "elifL" };
+      },
+    },
+    maybeApproach: { line: "approach", run: () => ({ next: fw.attackedLastLoop ? "approachGo" : "sweepA" }) },
+    approachGo: { line: "approach", sub: `approachFire(): both wheels forward, delay(${APPROACH_STEP_MS})`, run: () => { setDrive(1, 1); return { next: "approachStop", wait: APPROACH_STEP_MS }; } },
+    approachStop: { line: "approach", sub: "approachFire(): stopMotors()", run: () => { setDrive(0, 0); return { next: "sweepA" }; } },
     sweepA: { line: "sweep", sub: `sweepNozzle(): servo → ${SERVO_SWEEP_START_DEG}°, delay(${SWEEP_STEP_MS})`, run: () => { servoWrite(SERVO_SWEEP_START_DEG); return { next: "sweepB", wait: SWEEP_STEP_MS }; } },
     sweepB: { line: "sweep", sub: `sweepNozzle(): servo → ${SERVO_SWEEP_END_DEG}°, delay(${SWEEP_STEP_MS})`, run: () => { servoWrite(SERVO_SWEEP_END_DEG); return { next: "center", wait: SWEEP_STEP_MS }; } },
     center: { line: "sweep", sub: `sweepNozzle(): servo → ${SERVO_CENTER_DEG}°`, run: () => { servoWrite(SERVO_CENTER_DEG); return { next: "pumpOn" }; } },
     pumpOn: { line: "spray", sub: `sprayWater(): PUMP_PIN HIGH, delay(${PUMP_ON_MS})`, run: () => { fw.pump = true; return { next: "pumpOff", wait: PUMP_ON_MS }; } },
-    pumpOff: { line: "spray", sub: "sprayWater(): PUMP_PIN LOW", run: () => { fw.pump = false; return { next: "loopDelay" }; } },
-    else: { line: "else", run: () => ({ next: "pumpLow" }) },
+    pumpOff: { line: "spray", sub: "sprayWater(): PUMP_PIN LOW", run: () => { fw.pump = false; return { next: "rememberA" }; } },
+    elifL: {
+      line: "elifL",
+      run: () => {
+        if (fw.leftSees) {
+          fw.mode = "left";
+          return { next: "turnLGo" };
+        }
+        return { next: "elifR" };
+      },
+    },
+    turnLGo: { line: "turnL", sub: `turnLeft(): pivot left, delay(${TURN_STEP_MS})`, run: () => { setDrive(-1, 1); return { next: "turnLStop", wait: TURN_STEP_MS }; } },
+    turnLStop: { line: "turnL", sub: "turnLeft(): stopMotors(); turn = -1", run: () => { setDrive(0, 0); fw.turn = -1; return { next: "rememberA" }; } },
+    elifR: {
+      line: "elifR",
+      run: () => {
+        if (fw.rightSees) {
+          fw.mode = "right";
+          return { next: "turnRGo" };
+        }
+        return { next: "else" };
+      },
+    },
+    turnRGo: { line: "turnR", sub: `turnRight(): pivot right, delay(${TURN_STEP_MS})`, run: () => { setDrive(1, -1); return { next: "turnRStop", wait: TURN_STEP_MS }; } },
+    turnRStop: { line: "turnR", sub: "turnRight(): stopMotors(); turn = 1", run: () => { setDrive(0, 0); fw.turn = 1; return { next: "rememberA" }; } },
+    else: { line: "else", run: () => { fw.mode = "idle"; return { next: "pumpLow" }; } },
     pumpLow: { line: "pumpLow", run: () => { fw.pump = false; return { next: "stop2" }; } },
-    stop2: { line: "stop2", run: () => ({ next: "center2" }) },
-    center2: { line: "center", run: () => { servoWrite(SERVO_CENTER_DEG); return { next: "loopDelay" }; } },
+    stop2: { line: "stop2", run: () => { setDrive(0, 0); return { next: "center2" }; } },
+    center2: { line: "center", run: () => { servoWrite(SERVO_CENTER_DEG); return { next: "rememberA" }; } },
+    rememberA: { line: "rememberA", run: () => { fw.attackedLastLoop = fw.fireAhead; return { next: "rememberT" }; } },
+    rememberT: { line: "rememberT", run: () => { fw.lastTurn = fw.turn; return { next: "loopDelay" }; } },
     loopDelay: { line: "delay", sub: `delay(${LOOP_DELAY_MS})`, run: () => ({ next: "readL", wait: LOOP_DELAY_MS }) },
   };
 
@@ -231,6 +313,27 @@
   }
 
   /* ---------- Physics ---------- */
+  // Differential drive: each wheel runs at WHEEL_SPEED while its enable pin is HIGH.
+  function updateMotion(dt) {
+    if (!fw.motorL && !fw.motorR) return;
+    if (drag && drag.type === "robot") return;
+    const vl = fw.motorL * WHEEL_SPEED;
+    const vr = fw.motorR * WHEEL_SPEED;
+    const v = (vl + vr) / 2;
+    const omega = (vl - vr) / TRACK;
+    const headingMid = rad(robot.heading) + (omega * dt) / 2;
+    robot.x = clamp(robot.x + v * Math.sin(headingMid) * dt, 14, WORLD.w - 14);
+    robot.y = clamp(robot.y - v * Math.cos(headingMid) * dt, 14, WORLD.h - 14);
+    robot.heading = wrapDeg(robot.heading + deg(omega * dt));
+    wheelTravel.l += vl * dt;
+    wheelTravel.r += vr * dt;
+    const last = trail[trail.length - 1];
+    if (!last || Math.hypot(robot.x - last.x, robot.y - last.y) > 1.5) {
+      trail.push({ x: robot.x, y: robot.y });
+      if (trail.length > 200) trail.shift();
+    }
+  }
+
   function updateServo(dt) {
     const diff = fw.servoTarget - fw.servoAngle;
     const step = SERVO_SPEED * dt;
@@ -264,9 +367,10 @@
         const distance = Math.hypot(dx, dy);
         const radius = flameRadius(flame);
         const beta = Math.abs(wrapDeg(compass(dx, dy) - heading));
-        const halfWidth = deg(Math.atan2(radius, Math.max(distance, 0.1)));
-        if (distance <= SPRAY_REACH + radius && beta <= SPRAY_HALF + halfWidth) {
-          const strength = distance < SPRAY_REACH * 0.6 ? 1 : 0.6;
+        const halfWidth = deg(Math.atan2(Math.max(radius, SPLASH_RADIUS), Math.max(distance, 0.1)));
+        if (distance <= SPRAY_REACH + radius * 0.5 && beta <= SPRAY_HALF + halfWidth) {
+          const full = SPRAY_REACH * 0.6;
+          const strength = distance <= full ? 1 : Math.max(0.3, 1 - (0.7 * (distance - full)) / (SPRAY_REACH - full));
           flame.intensity -= 0.5 * strength * dt;
           flame.lastHit = simTime;
           if (Math.random() < 0.5) {
@@ -325,6 +429,7 @@
     const dt = dtMs / 1000;
     simTime += dt;
     updateAmbient();
+    updateMotion(dt);
     const ops = runFirmware(dtMs, maxOps);
     updateServo(dt);
     updateWater(dt);
@@ -335,8 +440,8 @@
   /* ---------- Rendering ---------- */
   function palette() {
     return isLight
-      ? { floor: "#eef0f4", minor: "rgba(15,23,42,0.05)", major: "rgba(15,23,42,0.1)", text: "#475569", body: "#334155", char: "rgba(60,40,20,", smoke: "100,116,139", handle: "#ffffff" }
-      : { floor: "#10131b", minor: "rgba(255,255,255,0.035)", major: "rgba(255,255,255,0.075)", text: "#8d95a5", body: "#262c3b", char: "rgba(0,0,0,", smoke: "203,213,225", handle: "#1b2030" };
+      ? { floor: "#eef0f4", minor: "rgba(15,23,42,0.05)", major: "rgba(15,23,42,0.1)", text: "#475569", body: "#334155", char: "rgba(60,40,20,", smoke: "100,116,139", handle: "#ffffff", trail: "194,65,12" }
+      : { floor: "#10131b", minor: "rgba(255,255,255,0.035)", major: "rgba(255,255,255,0.075)", text: "#8d95a5", body: "#262c3b", char: "rgba(0,0,0,", smoke: "203,213,225", handle: "#1b2030", trail: "255,154,61" };
   }
 
   function roundRect(x, y, w, h, r) {
@@ -383,7 +488,7 @@
     }
   }
 
-  function drawLobe(index, colors) {
+  function drawLobe(index) {
     const sensor = sensorPose(index);
     const effective = threshold() - ambient[index];
     const saturated = effective <= 0.02;
@@ -397,14 +502,13 @@
       ctx.lineTo(sensor.x + Math.sin(a) * r, sensor.y - Math.cos(a) * r);
     }
     ctx.closePath();
-    ctx.fillStyle = saturated ? "rgba(239, 68, 68, 0.1)" : detecting ? "rgba(255, 122, 0, 0.16)" : "rgba(251, 191, 36, 0.06)";
+    ctx.fillStyle = saturated ? "rgba(239, 68, 68, 0.1)" : detecting ? "rgba(255, 122, 0, 0.14)" : "rgba(251, 191, 36, 0.05)";
     ctx.fill();
     ctx.setLineDash([2, 2]);
     ctx.lineWidth = 0.35;
     ctx.strokeStyle = detecting ? "rgba(255, 140, 40, 0.8)" : "rgba(251, 191, 36, 0.4)";
     ctx.stroke();
     ctx.setLineDash([]);
-    return colors;
   }
 
   function drawFlame(flame, time) {
@@ -437,6 +541,26 @@
       ctx.arc(flame.x, flame.y, radius + 3, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+  }
+
+  function drawTrail(colors) {
+    trail.forEach((point, index) => {
+      const alpha = 0.06 + 0.45 * (index / trail.length);
+      ctx.fillStyle = `rgba(${colors.trail}, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawWheel(x, travel) {
+    ctx.fillStyle = "#0b0d13";
+    ctx.fillRect(x, -5, 3.4, 11);
+    ctx.fillStyle = "rgba(255, 201, 77, 0.8)";
+    for (let k = 0; k < 2; k += 1) {
+      const offset = ((((-travel + k * 5.5) % 11) + 11) % 11) - 5;
+      ctx.fillRect(x, offset, 3.4, 0.6);
     }
   }
 
@@ -474,12 +598,8 @@
     roundRect(-9.5, -11, 20, 25, 3.5);
     ctx.fill();
 
-    ctx.fillStyle = "#0b0d13";
-    ctx.fillRect(-12.6, -5, 3.4, 11);
-    ctx.fillRect(9.2, -5, 3.4, 11);
-    ctx.fillStyle = "rgba(255, 201, 77, 0.8)";
-    ctx.fillRect(-12.6, 0.2, 3.4, 0.6);
-    ctx.fillRect(9.2, 0.2, 3.4, 0.6);
+    drawWheel(-12.6, wheelTravel.l);
+    drawWheel(9.2, wheelTravel.r);
 
     roundRect(-9, -12, 18, 24, 3);
     ctx.fillStyle = colors.body;
@@ -607,9 +727,11 @@
       ctx.fill();
     });
 
+    drawTrail(colors);
+
     if (showCones) {
-      drawLobe(0, colors);
-      drawLobe(1, colors);
+      drawLobe(0);
+      drawLobe(1);
     }
 
     if (fw.pump && tankMl > 0) {
@@ -720,51 +842,56 @@
     element.className = `pin-val${className ? ` ${className}` : ""}`;
   }
 
+  function describeState() {
+    const blockingLine = fw.wait > 0 && fw.blocking ? fw.blocking.line : null;
+    if (!playing) {
+      return ["paused", "PAUSED", "Press Play to continue, or Step to run the next line of loop()."];
+    }
+    if (fw.pump && tankMl <= 0) {
+      return ["pump", "TANK EMPTY", "D7 is HIGH but there is no water left. Refill the tank!"];
+    }
+    if (fw.pump) {
+      return ["pump", "SPRAYING", `Pump ON for 3 s. The jet reaches about ${SPRAY_REACH} cm straight ahead and weakens near its limit.`];
+    }
+    if (fw.mode === "fight") {
+      if (blockingLine === "approach") {
+        return ["seek", "CLOSING IN", `The flame survived the last burst, so it is out of reach. Both wheels run ${APPROACH_STEP_MS} ms to get closer.`];
+      }
+      if (blockingLine === "sweep") {
+        const why = fw.overshot ? "It just turned past the flame" : "Both sensors see the flame";
+        return ["fire", "AIMING", `${why}, so it is straight ahead. Sweeping the nozzle: servo → ${fw.servoTarget}°.`];
+      }
+      return ["fire", "FIRE AHEAD", "Burst finished. Checking whether the flame is out…"];
+    }
+    if (fw.mode === "left") {
+      return ["seek", "TURNING LEFT", `Only the left sensor sees the flame, so the robot pivots left for ${TURN_STEP_MS} ms.`];
+    }
+    if (fw.mode === "right") {
+      return ["seek", "TURNING RIGHT", `Only the right sensor sees the flame, so the robot pivots right for ${TURN_STEP_MS} ms.`];
+    }
+    return ["monitor", "MONITORING", "No flame seen. Motors stopped, nozzle centred. Sensors are read every 100 ms."];
+  }
+
   function updatePanels(realDt) {
     const thr = threshold();
     const live = [liveLevel[0] > thr ? LOW : HIGH, liveLevel[1] > thr ? LOW : HIGH];
     setPin("A0", live[0] === LOW ? "LOW 🔥" : "HIGH", live[0] === LOW ? "is-flame" : "is-high");
     setPin("A1", live[1] === LOW ? "LOW 🔥" : "HIGH", live[1] === LOW ? "is-flame" : "is-high");
-    setPin("MOT", "LOW", "");
-    setPin("EN", "LOW", "");
+    const inputs = [fw.motorL > 0, fw.motorL < 0, fw.motorR > 0, fw.motorR < 0].map((on) => (on ? 1 : 0));
+    const enables = [fw.motorL !== 0 ? 1 : 0, fw.motorR !== 0 ? 1 : 0];
+    setPin("MOT", inputs.join(" "), inputs.some(Boolean) ? "is-high" : "");
+    setPin("EN", enables.join(" · "), enables.some(Boolean) ? "is-high" : "");
     setPin("D6", `${Math.round(fw.servoAngle)}°`, fw.servoAngle !== SERVO_CENTER_DEG ? "is-flame" : "");
     setPin("D7", fw.pump ? "HIGH 💧" : "LOW", fw.pump ? "is-water" : "");
 
     $("simBarL").style.width = `${Math.min(100, (liveLevel[0] / thr) * 40)}%`;
     $("simBarR").style.width = `${Math.min(100, (liveLevel[1] / thr) * 40)}%`;
-    $("simThrL").style.left = "40%";
-    $("simThrR").style.left = "40%";
 
     $("simClock").textContent = `${simTime.toFixed(1)} s`;
     $("simTankOut").textContent = `${Math.round(tankMl)} ml`;
     $("simTankBar").style.width = `${(tankMl / TANK_ML) * 100}%`;
 
-    // status card
-    let state = "monitor";
-    let label = "MONITORING";
-    let detail = "No flame seen. Motors stopped, nozzle centred. Sensors are read every 100 ms.";
-    const blocking = fw.wait > 0 ? fw.blocking : null;
-    if (!playing) {
-      state = "paused";
-      label = "PAUSED";
-      detail = "Press Play to continue, or Step to run the next line of loop().";
-    } else if (fw.pump && tankMl <= 0) {
-      state = "pump";
-      label = "TANK EMPTY";
-      detail = "D7 is HIGH but there is no water left. Refill the tank!";
-    } else if (fw.pump) {
-      state = "pump";
-      label = "SPRAYING";
-      detail = "Pump ON for 3 s. The jet reaches about 70 cm straight ahead of the nozzle.";
-    } else if (fw.fire) {
-      state = "fire";
-      label = "FIRE DETECTED";
-      if (blocking && blocking.line === "sweep") {
-        detail = `Motors stopped. Sweeping the nozzle: servo → ${fw.servoTarget}°.`;
-      } else {
-        detail = "Burst finished. Reading the sensors again after delay(100)…";
-      }
-    }
+    const [state, label, detail] = describeState();
     const statusKey = `${state}|${label}|${detail}`;
     if (statusKey !== lastStatusKey) {
       lastStatusKey = statusKey;
@@ -773,7 +900,6 @@
       $("simStateDetail").textContent = detail;
     }
 
-    // trace
     const decay = Math.exp(-realDt / 0.35);
     const currentLine = fw.wait > 0 && fw.blocking ? fw.blocking.line : PROGRAM[fw.pc].line;
     traceLines.forEach((element) => {
@@ -786,10 +912,17 @@
       if (playing) heat[key] *= decay;
     });
     traceVals.forEach((element) => {
-      let text = "";
-      if (element.dataset.val === "left") text = `  ⇐ ${fw.leftValue}`;
-      if (element.dataset.val === "right") text = `  ⇐ ${fw.rightValue}`;
-      if (element.dataset.val === "fire") text = `  ⇐ ${fw.fire}`;
+      const values = {
+        left: fw.leftValue,
+        right: fw.rightValue,
+        leftSees: fw.leftSees,
+        rightSees: fw.rightSees,
+        overshot: fw.overshot,
+        fireAhead: fw.fireAhead,
+        attacked: fw.attackedLastLoop,
+        lastTurn: fw.lastTurn,
+      };
+      const text = `  ⇐ ${values[element.dataset.val]}`;
       if (element.textContent !== text) element.textContent = text;
     });
 
@@ -800,6 +933,11 @@
       sub = `next: ${PROGRAM[fw.pc].sub || PROGRAM[fw.pc].line}`;
     }
     if (traceSub.textContent !== sub) traceSub.textContent = sub;
+
+    const shownHeading = Math.round(wrapDeg(robot.heading));
+    if (Number(headingInput.value) !== shownHeading && document.activeElement !== headingInput) {
+      syncHeadingControl();
+    }
 
     flushSerial();
   }
@@ -849,7 +987,7 @@
     }
     if (x === undefined) {
       const angle = rad(robot.heading + (Math.random() - 0.5) * 80);
-      const distance = 35 + Math.random() * 55;
+      const distance = 35 + Math.random() * 40;
       x = robot.x + Math.sin(angle) * distance;
       y = robot.y - Math.cos(angle) * distance;
     }
@@ -864,8 +1002,11 @@
     robot.x = 120;
     robot.y = 112;
     robot.heading = 0;
-    flames = [makeFlame(117, 72, 1), makeFlame(188, 46, 0.9)];
+    flames = [makeFlame(103, 50, 1), makeFlame(204, 52, 0.9)];
     selectedFlame = null;
+    trail = [];
+    wheelTravel.l = 0;
+    wheelTravel.r = 0;
     chars = [];
     smokes = [];
     water = [];
@@ -878,8 +1019,17 @@
       blocking: null,
       leftValue: HIGH,
       rightValue: HIGH,
-      fire: false,
+      leftSees: false,
+      rightSees: false,
+      overshot: false,
+      fireAhead: false,
+      attackedLastLoop: false,
+      turn: 0,
+      lastTurn: 0,
+      mode: "idle",
       pump: false,
+      motorL: 0,
+      motorR: 0,
       servoTarget: SERVO_CENTER_DEG,
       servoAngle: SERVO_CENTER_DEG,
     });
@@ -949,7 +1099,7 @@
   });
   $("simSun").addEventListener("change", (event) => {
     sunlight = event.target.checked;
-    if (sunlight && FT.toast) FT.toast("☀️ Sunlight adds infrared noise. Raise the sensitivity and watch for false alarms.", "fire", 3600);
+    if (sunlight && FT.toast) FT.toast("☀️ Sunlight adds infrared noise. Raise the sensitivity and watch the robot chase false alarms.", "fire", 3600);
     render();
   });
   $("simSpeed").addEventListener("click", (event) => {
@@ -973,8 +1123,6 @@
   });
 
   /* ---------- Pointer interaction ---------- */
-  let drag = null;
-
   function handlePos() {
     return { x: robot.x + Math.sin(rad(robot.heading)) * 24, y: robot.y - Math.cos(rad(robot.heading)) * 24 };
   }
@@ -1011,6 +1159,7 @@
       drag = { type: "flame", flame: hit.flame, dx: point.x - hit.flame.x, dy: point.y - hit.flame.y };
     } else if (hit && hit.type === "robot") {
       drag = { type: "robot", dx: point.x - robot.x, dy: point.y - robot.y };
+      trail = [];
     } else {
       const flame = addFlame(point.x, point.y);
       drag = flame ? { type: "flame", flame, dx: 0, dy: 0 } : null;
@@ -1127,9 +1276,14 @@
   resize();
 
   FT.sim = {
-    addFlame: () => addFlame(),
+    addFlame: (x, y) => addFlame(x, y),
+    clearFlames: () => {
+      flames = [];
+      selectedFlame = null;
+    },
     reset: resetScene,
     play: () => setPlaying(true),
     pause: () => setPlaying(false),
+    state: () => ({ x: robot.x, y: robot.y, heading: robot.heading, mode: fw.mode, flames: flames.length, doused, tankMl }),
   };
 })();
