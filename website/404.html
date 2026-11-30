@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page not found · FIRETECH Fire Fighter Robot</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a0b10">
+  <link rel="icon" href="/Fire_fighter_robot/assets/img/favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f4f5f7;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(255, 90, 0, 0.25), transparent 55%),
+        #0a0b10;
+      text-align: center;
+    }
+    .code {
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: clamp(96px, 22vw, 180px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #ff3d00, #ff7a00 55%, #ffc94d);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .flame {
+      font-size: 56px;
+      display: inline-block;
+      animation: flicker 1.4s ease-in-out infinite alternate;
+    }
+    h1 { font-size: 26px; margin: 12px 0 8px; }
+    p { color: #c9ced8; max-width: 440px; margin: 0 auto; }
+    .serial {
+      margin: 22px auto 0;
+      max-width: 360px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #0b0d13;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      color: #9be7b0;
+      text-align: left;
+    }
+    a.btn {
+      display: inline-block;
+      margin-top: 26px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+      background: linear-gradient(135deg, #ff3d00, #ff7a00 55%, #ffc94d);
+      box-shadow: 0 12px 30px -12px rgba(255, 90, 0, 0.75);
+    }
+    @keyframes flicker {
+      from { transform: scale(1) rotate(-3deg); }
+      to { transform: scale(1.08) rotate(3deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flame { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="flame" aria-hidden="true">🔥</span>
+    <p class="code">404</p>
+    <h1>No flame detected here</h1>
+    <p>The robot swept its nozzle 45° → 135° and found nothing at this address.</p>
+    <div class="serial" aria-hidden="true">Left: 1 Right: 1<br>Left: 1 Right: 1<br>Page: not found</div>
+    <a class="btn" id="homeLink" href="/Fire_fighter_robot/">Back to the robot →</a>
+  </main>
+  <script>
+    (function () {
+      var segment = location.pathname.split("/").filter(Boolean)[0];
+      if (segment && location.hostname.endsWith("github.io")) {
+        document.getElementById("homeLink").href = "/" + segment + "/";
+      }
+    })();
+  </script>
+</body>
+</html>

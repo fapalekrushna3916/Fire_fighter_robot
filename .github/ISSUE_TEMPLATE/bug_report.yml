@@ -1,0 +1,54 @@
+name: 🐞 Bug report
+description: Something on the robot, the firmware or the website isn't working.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem! The more detail you give, the faster it can be fixed.
+        Quick checks first: [FAQ](https://fapalekrushna3916.github.io/Fire_fighter_robot/#faq) · [Wiring guide](https://github.com/fapalekrushna3916/Fire_fighter_robot/blob/main/docs/WIRING.md)
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Firmware (Arduino sketch)
+        - Hardware / wiring
+        - Website / simulator
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen instead.
+      placeholder: When a candle is in front of the right sensor, the servo sweeps but the pump never turns on.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Upload the sketch
+        2. Open the Serial Monitor at 9600 baud
+        3. Place a candle 40 cm in front of the robot
+        4. ...
+  - type: textarea
+    id: serial
+    attributes:
+      label: Serial Monitor output (9600 baud)
+      description: Paste a few lines, if relevant.
+      render: text
+  - type: input
+    id: setup
+    attributes:
+      label: Board, IDE or browser
+      placeholder: Arduino Uno R3 + Arduino IDE 2.3, or Chrome on Android
+  - type: textarea
+    id: media
+    attributes:
+      label: Photos, videos or screenshots
+      description: Drag and drop files here. A photo of the wiring helps a lot.

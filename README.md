@@ -1,0 +1,274 @@
+<div align="center">
+
+<img src=".github/assets/banner.svg" alt="Fire Fighter Robot: an Arduino robot that detects flame and sprays water" width="100%">
+
+<br><br>
+
+[![Live website](https://img.shields.io/badge/Live_website-open-ff6a00?style=for-the-badge&logo=githubpages&logoColor=white)](https://fapalekrushna3916.github.io/Fire_fighter_robot/)
+[![Simulator](https://img.shields.io/badge/Simulator-try_it-38bdf8?style=for-the-badge&logo=arduino&logoColor=white)](https://fapalekrushna3916.github.io/Fire_fighter_robot/#simulator)
+[![Build guide](https://img.shields.io/badge/Build_guide-10_steps-22c55e?style=for-the-badge)](docs/BUILD_GUIDE.md)
+
+[![Deploy website](https://github.com/fapalekrushna3916/Fire_fighter_robot/actions/workflows/pages.yml/badge.svg)](https://github.com/fapalekrushna3916/Fire_fighter_robot/actions/workflows/pages.yml)
+[![Firmware CI](https://github.com/fapalekrushna3916/Fire_fighter_robot/actions/workflows/firmware-ci.yml/badge.svg)](https://github.com/fapalekrushna3916/Fire_fighter_robot/actions/workflows/firmware-ci.yml)
+![Board](https://img.shields.io/badge/board-Arduino_Uno-00979D?logo=arduino&logoColor=white)
+![Firmware](https://img.shields.io/badge/firmware-C%2B%2B-00599C?logo=cplusplus&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+
+**An Arduino Uno robot that spots a flame with two IR sensors, locks its wheels,<br>sweeps a servo-aimed nozzle and fires a 3-second burst of water.**
+
+[🌐 Website](https://fapalekrushna3916.github.io/Fire_fighter_robot/) ·
+[🎮 Simulator](https://fapalekrushna3916.github.io/Fire_fighter_robot/#simulator) ·
+[🔌 Wiring](docs/WIRING.md) ·
+[🛠️ Build guide](docs/BUILD_GUIDE.md) ·
+[💻 Firmware](firmware/FireFighterRobot) ·
+[🐞 Report a bug](https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=bug_report.yml) ·
+[💡 Suggest an idea](https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=feature_request.yml)
+
+</div>
+
+---
+
+## ✨ What's inside
+
+| | Feature | What you can do |
+|:-:|---|---|
+| 🎮 | **Live firmware simulator** | Run the real `loop()` in your browser. Drag flames, rotate the robot, turn the sensor pot, switch on sunlight noise, and watch the pins, the code trace and the Serial Monitor react. |
+| 🔌 | **Wiring explorer** | Hover any wire to trace it, filter by signal type, or click a module to list only its pins. |
+| 💻 | **Code tour** | The sketch is loaded straight from this repo, with syntax highlighting and a 16-step guided explanation. |
+| 🧩 | **Parts explorer** | Search and filter every component; open a card for specs, connections and build tips. |
+| 🛠️ | **Build checklist** | Ten steps from parts box to first spray, with progress saved in your browser. |
+| ❓ | **Quiz & FAQ** | Eight viva-style questions plus troubleshooting answers. |
+| 🌗 | **Comfort features** | Light/dark theme, mobile layout, <kbd>Ctrl</kbd> + <kbd>K</kbd> quick jump, keyboard shortcuts. |
+
+## 📸 Preview
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/preview-hero.png" alt="Home page: the robot's nozzle follows your cursor and sprays embers"></td>
+    <td width="50%"><img src="docs/assets/preview-simulator.png" alt="Firmware simulator spraying a detected flame"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Interactive hero: aim the nozzle and douse the embers</sub></td>
+    <td align="center"><sub>Digital twin of <code>FireFighterRobot.ino</code></sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/preview-wiring.png" alt="Wiring explorer with the A0 wire highlighted"></td>
+    <td width="50%"><img src="docs/assets/preview-code.png" alt="Code viewer with the Explain tour"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Wiring explorer</sub></td>
+    <td align="center"><sub>Code viewer + Explain tour</sub></td>
+  </tr>
+</table>
+
+## ⚙️ How it works
+
+```mermaid
+flowchart TD
+    A(["Power on"]) --> B["setup(): pins, Serial at 9600 baud,<br/>nozzle at 90°, motors stopped"]
+    B --> C{{"loop()"}}
+    C --> D["Read left (A0) and right (A1) flame sensors"]
+    D --> E["Print: Left: x Right: y"]
+    E --> F{"Either sensor LOW?"}
+    F -- "No" --> G["Pump OFF · motors stopped · nozzle 90°"]
+    F -- "Yes: fire!" --> H["stopMotors()"]
+    H --> I["sweepNozzle(): 45° → 135° → 90°<br/>(700 ms per side)"]
+    I --> J["sprayWater(): pump ON for 3 s"]
+    G --> K["delay(100 ms)"]
+    J --> K
+    K --> C
+```
+
+<details>
+<summary><b>⏱️ Timing of one fire response (about 4.5 s)</b></summary>
+
+| Step | Pins | Duration |
+|---|---|---|
+| `stopMotors()` | D9, D10, D2–D5 → LOW | instant |
+| Servo to 45° | D6 | 700 ms |
+| Servo to 135° | D6 | 700 ms |
+| Servo back to 90° | D6 | instant |
+| Pump ON | D7 → HIGH | 3000 ms |
+| Pump OFF, then loop delay | D7 → LOW | 100 ms |
+| **Total** | | **≈ 4.5 s** |
+
+While `delay()` runs, the sensors are not read, so the robot finishes the whole burst before it looks again.
+</details>
+
+> [!NOTE]
+> Version 1.0 is a **stationary fire guard**: `stopMotors()` runs in both branches, so the wheels never turn, and the jet points straight ahead after the sweep. Driving toward the flame is on the [roadmap](#roadmap).
+
+## 🧰 Hardware
+
+| Qty | Part | Role |
+|:-:|---|---|
+| 1 | Arduino Uno (ATmega328P) | Main controller |
+| 2 | IR flame sensor module (digital DO, active LOW) | Flame detection, left and right |
+| 1 | L298N dual H-bridge driver | Drives both DC motors |
+| 2 | TT geared DC motor + wheel | Drive |
+| 1 | Servo motor (e.g. SG90) | Aims the water nozzle |
+| 1 | Mini submersible pump (3–6 V DC) | Water delivery |
+| 1 | Pump driver: logic-level MOSFET or relay module + flyback diode | Lets D7 switch the pump safely |
+| 1 | Battery pack (e.g. 2 × 18650, ≈ 7.4 V) | Power |
+| 1 | Water tank, silicone tube, nozzle | Water system |
+| 1 | 2WD chassis with caster wheel (designed in SolidWorks) | Structure |
+| – | Jumper wires | Connections |
+
+📄 Full list: [`hardware/bill-of-materials.csv`](hardware/bill-of-materials.csv) (GitHub shows it as a searchable table).
+
+## 🔌 Wiring
+
+| Arduino pin | In code | Connects to |
+|:-:|---|---|
+| A0 | `LEFT_FLAME` | Left flame sensor DO |
+| A1 | `RIGHT_FLAME` | Right flame sensor DO |
+| D2 · D3 | `IN1` · `IN2` | L298N motor A direction |
+| D4 · D5 | `IN3` · `IN4` | L298N motor B direction |
+| D9 · D10 | `ENA` · `ENB` | L298N enable pins (remove the jumpers) |
+| D6 | `SERVO_PIN` | Servo signal |
+| D7 | `PUMP_PIN` | Pump driver input |
+
+```mermaid
+flowchart LR
+    BAT["🔋 Battery"] --> UNO
+    BAT --> DRV
+    BAT --> PD
+    FL["🔥 Left flame sensor"] -- "A0" --> UNO["🧠 Arduino Uno"]
+    FR["🔥 Right flame sensor"] -- "A1" --> UNO
+    UNO -- "D2–D5, D9, D10" --> DRV["⚙️ L298N"] --> MOT["🛞 2 × TT motors"]
+    UNO -- "D6" --> SRV["🎯 Servo + nozzle"]
+    UNO -- "D7" --> PD["🔌 Pump driver"] --> PUMP["💧 Water pump"]
+```
+
+> [!WARNING]
+> **Never connect the pump directly to D7.** An Arduino pin supplies about 20 mA; the pump needs far more. D7 only switches a MOSFET, transistor or relay, and every ground must be connected together.
+
+More detail, including power wiring: [`docs/WIRING.md`](docs/WIRING.md).
+
+## 🚀 Quick start
+
+1. **Download** this repository (green **Code** button → *Download ZIP*) or clone it:
+   ```bash
+   git clone https://github.com/fapalekrushna3916/Fire_fighter_robot.git
+   ```
+2. Open `firmware/FireFighterRobot/FireFighterRobot.ino` in the **Arduino IDE** (the Servo library is built in).
+3. Select **Tools → Board → Arduino Uno** and your port, then click **Upload**.
+4. Open the **Serial Monitor** at **9600 baud**. With no flame you should see `Left: 1 Right: 1`.
+
+<details>
+<summary><b>Using arduino-cli instead</b></summary>
+
+```bash
+arduino-cli core install arduino:avr
+arduino-cli lib install Servo
+arduino-cli compile --fqbn arduino:avr:uno firmware/FireFighterRobot
+arduino-cli upload -p COM3 --fqbn arduino:avr:uno firmware/FireFighterRobot
+```
+Replace `COM3` with your board's port (`/dev/ttyACM0` on Linux, `/dev/cu.usbmodem…` on macOS).
+</details>
+
+<details>
+<summary><b>Run the website on your computer</b></summary>
+
+The site is plain HTML, CSS and JavaScript with no build step:
+
+```bash
+python -m http.server 8000 --directory website
+```
+
+Then open <http://localhost:8000>. Run locally like this, the code viewer fetches the firmware from GitHub.
+</details>
+
+Want to change a pin or the spray time? Edit [`config.h`](firmware/FireFighterRobot/config.h). Every setting lives there.
+
+## 🗂️ Repository structure
+
+```text
+Fire_fighter_robot/
+├── firmware/
+│   └── FireFighterRobot/
+│       ├── FireFighterRobot.ino   ← main sketch (open this in the Arduino IDE)
+│       └── config.h               ← pins and timings
+├── website/                       ← GitHub Pages site (no build step)
+│   ├── index.html
+│   ├── 404.html
+│   └── assets/  css · js · img
+├── hardware/
+│   └── bill-of-materials.csv
+├── docs/
+│   ├── BUILD_GUIDE.md
+│   ├── WIRING.md
+│   └── assets/                    ← README screenshots
+├── .github/
+│   ├── workflows/                 ← website deploy + firmware compile check
+│   ├── ISSUE_TEMPLATE/            ← bug and idea forms
+│   └── assets/banner.svg
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── CITATION.cff
+└── LICENSE
+```
+
+Every push to `main` redeploys the website, and every change under `firmware/` is compiled for the Arduino Uno by GitHub Actions.
+
+<a name="roadmap"></a>
+
+## 🛣️ Roadmap
+
+- [x] Flame detection with two IR sensors
+- [x] Servo nozzle sweep and 3-second water burst
+- [x] Interactive website with a firmware simulator
+- [ ] Bluetooth / Wi-Fi monitoring and manual driving
+- [ ] Camera for remote visual monitoring
+- [ ] Temperature, smoke and gas sensors
+- [ ] Obstacle avoidance and driving toward the flame
+- [ ] Aim the spray at the side that sees the fire
+- [ ] Mobile app with live sensor readings
+
+Want one of these sooner? [Open an idea](https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=feature_request.yml) or 👍 an existing one.
+
+## ⚠️ Safety & limitations
+
+> [!CAUTION]
+> This is an **educational prototype**, not a firefighting device. Test only with a small candle on a non-flammable surface, with an adult present and water nearby.
+
+- Detection depends on distance and ambient light; sunlight and incandescent lamps can trigger the sensors.
+- The water tank is small, and run time depends on the battery.
+- The robot does not move toward the fire in v1.0, and it sprays straight ahead after the sweep.
+
+## 🤝 Contributing
+
+Ideas, fixes and photos of your own build are welcome! Read [`CONTRIBUTING.md`](CONTRIBUTING.md), then use the
+[bug report](https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=bug_report.yml) or
+[idea](https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=feature_request.yml) forms, or start a thread in
+[Discussions](https://github.com/fapalekrushna3916/Fire_fighter_robot/discussions).
+
+## 👥 Team
+
+<table>
+  <tr>
+    <td align="center" width="180">
+      <a href="https://github.com/fapalekrushna3916">
+        <img src="https://github.com/fapalekrushna3916.png?size=160" width="96" alt="Krushna Fapale"><br>
+        <b>Krushna Fapale</b>
+      </a><br>
+      <sub>@fapalekrushna3916</sub>
+    </td>
+    <td align="center" width="180">
+      <a href="https://github.com/gharevaibhav90">
+        <img src="https://github.com/gharevaibhav90.png?size=160" width="96" alt="Vaibhav Ghare"><br>
+        <b>Vaibhav Ghare</b>
+      </a><br>
+      <sub>@gharevaibhav90</sub>
+    </td>
+  </tr>
+</table>
+
+FIRETECH · Engineering Project · Group 3
+
+## 📜 License & credits
+
+Released under the [MIT License](LICENSE) © 2026 Krushna Fapale & Vaibhav Ghare.<br>
+Based on the original project page by Vaibhav Ghare: [gharevaibhav90/Fire-Figter--Robot-](https://github.com/gharevaibhav90/Fire-Figter--Robot-).
+
+If this project helped you, please ⭐ star the repo. It helps others find it!

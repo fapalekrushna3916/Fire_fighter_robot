@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this project in your work, please cite it as below."
+title: "Fire Fighter Robot: an Arduino-based fire detection and extinguishing robot"
+type: software
+authors:
+  - given-names: Krushna
+    family-names: Fapale
+  - given-names: Vaibhav
+    family-names: Ghare
+version: 1.0.0
+date-released: 2026-11-30
+license: MIT
+repository-code: "https://github.com/fapalekrushna3916/Fire_fighter_robot"
+url: "https://fapalekrushna3916.github.io/Fire_fighter_robot/"
+abstract: >-
+  An Arduino Uno robot that detects flame with two IR sensors, stops its
+  motors, sweeps a servo-aimed nozzle and runs a water pump for three seconds.
+  Includes firmware, wiring and build documentation, and an interactive
+  website with a browser-based firmware simulator.
+keywords:
+  - arduino
+  - robotics
+  - fire-fighting-robot
+  - flame-sensor
+  - l298n
+  - servo
+  - embedded-systems
+  - education

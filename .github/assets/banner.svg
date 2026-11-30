@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="bannerTitle">
+  <title id="bannerTitle">Fire Fighter Robot: an Arduino robot that detects flame and sprays water</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0b10"/>
+      <stop offset="1" stop-color="#1d0f07"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.72" r="0.48">
+      <stop offset="0" stop-color="#ff5a00" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#ff5a00" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff3d00"/>
+      <stop offset="0.55" stop-color="#ff7a00"/>
+      <stop offset="1" stop-color="#ffc94d"/>
+    </linearGradient>
+    <radialGradient id="flameCore" cx="0.5" cy="0.78" r="0.62">
+      <stop offset="0" stop-color="#fff7d6"/>
+      <stop offset="0.32" stop-color="#ffd166"/>
+      <stop offset="0.7" stop-color="#ff7a00"/>
+      <stop offset="1" stop-color="#ff3d00"/>
+    </radialGradient>
+    <radialGradient id="flameHalo" cx="0.5" cy="0.6" r="0.5">
+      <stop offset="0" stop-color="#ff8a00" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ff3d00" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c3346"/>
+      <stop offset="1" stop-color="#141824"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2e8f0"/>
+      <stop offset="1" stop-color="#64748b"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.05"/>
+    </pattern>
+    <style>
+      .title { font: 800 66px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; letter-spacing: -1.5px; }
+      .sub { font: 500 21px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; fill: #c9ced8; }
+      .chip-text { font: 700 13px Consolas, Menlo, 'Courier New', monospace; fill: #ffb067; letter-spacing: 1px; }
+      .meta { font: 500 15px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; fill: #8d95a5; }
+      .label { font: 700 12px Consolas, Menlo, monospace; fill: #ffffff; fill-opacity: 0.55; }
+      .ember { animation: rise 3.6s linear infinite; opacity: 0; }
+      .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 0.8s ease-in-out infinite alternate; }
+      .halo { transform-box: fill-box; transform-origin: 50% 70%; animation: pulse 1.6s ease-in-out infinite alternate; }
+      .spray { stroke-dasharray: 3 13; animation: spray 0.55s linear infinite; }
+      .eye { animation: blink 0.9s ease-in-out infinite alternate; }
+      .led { animation: blink 1.4s steps(2) infinite; }
+      @keyframes rise {
+        0% { transform: translateY(0); opacity: 0; }
+        15% { opacity: 1; }
+        100% { transform: translateY(-230px); opacity: 0; }
+      }
+      @keyframes flicker {
+        from { transform: scale(1, 1) skewX(0deg); }
+        to { transform: scale(1.06, 1.16) skewX(-3deg); }
+      }
+      @keyframes pulse {
+        from { transform: scale(1); opacity: 0.8; }
+        to { transform: scale(1.15); opacity: 1; }
+      }
+      @keyframes spray { to { stroke-dashoffset: -32; } }
+      @keyframes blink { from { opacity: 0.35; } to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .ember, .flame, .halo, .spray, .eye, .led { animation: none; }
+        .ember { opacity: 0.6; }
+      }
+    </style>
+  </defs>
+
+  <rect width="1280" height="400" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#grid)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#glow)"/>
+
+  <!-- copy -->
+  <text x="70" y="146" class="title" fill="#ffffff">Fire Fighter <tspan fill="url(#fire)">Robot</tspan></text>
+  <text x="72" y="192" class="sub">Arduino Uno · 2 IR flame sensors · servo-aimed nozzle · water pump</text>
+
+  <g transform="translate(72 222)">
+    <rect width="164" height="34" rx="17" fill="#ff7a00" fill-opacity="0.12" stroke="#ff7a00" stroke-opacity="0.5"/>
+    <text x="82" y="22" text-anchor="middle" class="chip-text">LIVE SIMULATOR</text>
+    <rect x="176" width="178" height="34" rx="17" fill="#ff7a00" fill-opacity="0.12" stroke="#ff7a00" stroke-opacity="0.5"/>
+    <text x="265" y="22" text-anchor="middle" class="chip-text">WIRING EXPLORER</text>
+    <rect x="366" width="118" height="34" rx="17" fill="#ff7a00" fill-opacity="0.12" stroke="#ff7a00" stroke-opacity="0.5"/>
+    <text x="425" y="22" text-anchor="middle" class="chip-text">CODE TOUR</text>
+    <rect x="496" width="136" height="34" rx="17" fill="#ff7a00" fill-opacity="0.12" stroke="#ff7a00" stroke-opacity="0.5"/>
+    <text x="564" y="22" text-anchor="middle" class="chip-text">BUILD GUIDE</text>
+  </g>
+
+  <text x="72" y="322" class="meta">FIRETECH · Engineering Project · Group 3 · Krushna Fapale &amp; Vaibhav Ghare</text>
+
+  <!-- embers -->
+  <g fill="#ffb347">
+    <circle class="ember" cx="1092" cy="300" r="2.6" style="animation-delay:0s"/>
+    <circle class="ember" cx="1120" cy="300" r="2" style="animation-delay:.6s"/>
+    <circle class="ember" cx="1104" cy="300" r="3" style="animation-delay:1.2s"/>
+    <circle class="ember" cx="1136" cy="300" r="2.2" style="animation-delay:1.8s"/>
+    <circle class="ember" cx="1080" cy="300" r="1.8" style="animation-delay:2.4s"/>
+    <circle class="ember" cx="1112" cy="300" r="2.4" style="animation-delay:3s"/>
+    <circle class="ember" cx="1160" cy="330" r="1.8" style="animation-delay:.9s"/>
+    <circle class="ember" cx="1060" cy="330" r="2" style="animation-delay:2.1s"/>
+  </g>
+
+  <!-- flame -->
+  <ellipse class="halo" cx="1108" cy="276" rx="78" ry="70" fill="url(#flameHalo)"/>
+  <path class="flame" d="M1108 316c-26 0-40-17-40-38 0-22 14-34 22-48 2 12 8 20 16 23-3-24 4-46 18-66 4 28 26 42 26 74 0 34-17 55-42 55z" fill="url(#flameCore)"/>
+  <ellipse cx="1108" cy="330" rx="62" ry="7" fill="#000000" fill-opacity="0.35"/>
+
+  <!-- water jet -->
+  <path class="spray" d="M982 188 Q 1048 128 1100 236" fill="none" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round"/>
+  <path class="spray" d="M982 188 Q 1056 140 1116 242" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" style="animation-delay:-.27s"/>
+
+  <!-- robot (faces right) -->
+  <ellipse cx="880" cy="334" rx="122" ry="10" fill="#000000" fill-opacity="0.45"/>
+  <line x1="800" y1="230" x2="800" y2="180" stroke="#4b5568" stroke-width="3"/>
+  <circle class="led" cx="800" cy="177" r="4.5" fill="#22c55e"/>
+  <rect x="812" y="176" width="60" height="54" rx="9" fill="#38bdf8" fill-opacity="0.14" stroke="#bae6fd" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="815" y="194" width="54" height="34" rx="6" fill="#38bdf8" fill-opacity="0.6"/>
+  <path d="M870 196 Q 896 172 914 206" fill="none" stroke="#38bdf8" stroke-opacity="0.8" stroke-width="4"/>
+  <rect x="792" y="230" width="176" height="72" rx="16" fill="url(#body)" stroke="#ffffff" stroke-opacity="0.1"/>
+  <rect x="792" y="264" width="176" height="8" fill="url(#fire)"/>
+  <text x="812" y="254" class="label">FT-01</text>
+  <rect x="966" y="238" width="16" height="34" rx="4" fill="#1d4ed8"/>
+  <circle class="eye" cx="977" cy="247" r="11" fill="#ff7a00" fill-opacity="0.35"/>
+  <circle class="eye" cx="977" cy="263" r="11" fill="#ff7a00" fill-opacity="0.35"/>
+  <circle cx="977" cy="247" r="4.5" fill="#ffb347"/>
+  <circle cx="977" cy="263" r="4.5" fill="#ffb347"/>
+  <g>
+    <circle cx="826" cy="302" r="28" fill="#0b0d13"/>
+    <circle cx="826" cy="302" r="17" fill="none" stroke="#ffc94d" stroke-width="3"/>
+    <circle cx="826" cy="302" r="6" fill="#3a4256"/>
+    <circle cx="934" cy="302" r="28" fill="#0b0d13"/>
+    <circle cx="934" cy="302" r="17" fill="none" stroke="#ffc94d" stroke-width="3"/>
+    <circle cx="934" cy="302" r="6" fill="#3a4256"/>
+  </g>
+  <rect x="898" y="212" width="44" height="20" rx="4" fill="#2563eb"/>
+  <g transform="rotate(-20 920 212)">
+    <rect x="914" y="206" width="66" height="12" rx="6" fill="url(#metal)"/>
+    <rect x="974" y="205" width="10" height="14" fill="#38bdf8"/>
+  </g>
+  <circle cx="920" cy="212" r="8" fill="#f8fafc"/>
+</svg>

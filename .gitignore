@@ -1,0 +1,17 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Arduino build output
+build/
+*.hex
+*.elf
+*.bin
+
+# Local website build / tooling
+_site/
+node_modules/

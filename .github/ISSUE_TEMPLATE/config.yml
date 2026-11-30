@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 🌐 Project website & simulator
+    url: https://fapalekrushna3916.github.io/Fire_fighter_robot/
+    about: Explore the parts, trace the wiring and run the firmware in your browser.
+  - name: 💬 Questions & show your build
+    url: https://github.com/fapalekrushna3916/Fire_fighter_robot/discussions
+    about: Ask a question or share photos of your own Fire Fighter Robot.

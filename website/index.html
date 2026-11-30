@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fire Fighter Robot · Arduino flame-detecting robot | FIRETECH</title>
+  <meta name="description" content="Arduino Uno fire fighting robot: two IR flame sensors, L298N motor driver, servo-aimed nozzle and a mini water pump. Explore the parts, wiring and code, and try the live firmware simulator.">
+  <meta name="theme-color" content="#0a0b10">
+  <meta name="color-scheme" content="dark light">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fire Fighter Robot · FIRETECH">
+  <meta property="og:description" content="An Arduino robot that spots a flame, sweeps its nozzle and fires a burst of water. Try the interactive simulator.">
+  <meta property="og:url" content="https://fapalekrushna3916.github.io/Fire_fighter_robot/">
+  <meta property="og:image" content="https://fapalekrushna3916.github.io/Fire_fighter_robot/assets/img/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+
+  <script>
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var saved = localStorage.getItem("ft-theme");
+        var prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+        document.documentElement.dataset.theme = saved || (prefersLight ? "light" : "dark");
+      } catch (error) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+</head>
+
+<body>
+  <!-- Icon sprite -->
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></g></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><g fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></g></symbol>
+    <symbol id="i-step" viewBox="0 0 24 24"><g fill="currentColor"><path d="M5 5.5v13a1 1 0 0 0 1.53.85l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 5 5.5z"/><rect x="18" y="5" width="2.5" height="14" rx="1"/></g></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></g></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></g></symbol>
+    <symbol id="i-wrap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h15a3 3 0 1 1 0 6h-4M3 18h7"/><path d="M16 16l-2 2 2 2"/></g></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14L21 3"/></g></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M5 12l7-7 7 7"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></symbol>
+    <symbol id="i-fork" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v1a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9M12 12v3"/></g></symbol>
+    <symbol id="i-issue" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></g></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V16h8v-1.26A7 7 0 0 0 12 2z"/></g></symbol>
+    <symbol id="i-logo" viewBox="0 0 48 48">
+      <defs>
+        <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ff3d00"/>
+          <stop offset=".55" stop-color="#ff8a00"/>
+          <stop offset="1" stop-color="#ffd166"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#logoGrad)"/>
+      <path fill="#fff" d="M24 9c1.2 5.6 6.6 8.5 6.6 15.6 0 4.6-3 8.4-6.6 8.4s-6.6-3.8-6.6-8.4c0-2.8 1.3-4.9 2.9-6.4.2 2.1 1.2 3.7 2.6 4.4-.6-4.8.2-9.3 1.1-13.6z"/>
+      <path fill="#0b1120" d="M13 34h22a3 3 0 0 1 3 3v1H10v-1a3 3 0 0 1 3-3z"/>
+      <circle cx="16" cy="39.5" r="2.6" fill="#0b1120"/>
+      <circle cx="32" cy="39.5" r="2.6" fill="#0b1120"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" id="siteHeader">
+    <nav class="nav container" aria-label="Main">
+      <a href="#home" class="brand" aria-label="FIRETECH home">
+        <svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg>
+        <span class="brand-text">FIRE<span>TECH</span></span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#components">Parts</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#simulator">Simulator</a></li>
+        <li><a href="#wiring">Wiring</a></li>
+        <li><a href="#code">Code</a></li>
+        <li><a href="#build">Build</a></li>
+        <li><a href="#quiz">Quiz</a></li>
+        <li><a href="#team">Team</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="icon-btn palette-btn" id="paletteOpen" type="button" aria-label="Quick jump (Ctrl+K)" title="Quick jump (Ctrl+K)">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <kbd class="hide-sm">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch colour theme" title="Switch theme">
+          <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+        <a class="icon-btn hide-sm" href="https://github.com/fapalekrushna3916/Fire_fighter_robot" target="_blank" rel="noopener" aria-label="Repository on GitHub" title="View on GitHub">
+          <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+        <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="home" aria-label="Introduction">
+      <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="pill"><span class="pill-dot"></span>Engineering Project · Group 3 · Arduino Uno</p>
+          <h1 class="hero-title">Fire Fighter <span class="grad-text">Robot</span></h1>
+          <p class="hero-lead">
+            An Arduino robot that watches for flames with two IR sensors, locks its wheels,
+            sweeps a servo-aimed nozzle and fires a <strong>3-second burst of water</strong>.
+            Explore every part, trace the wiring and run the real firmware logic right in your browser.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#simulator" class="btn btn-primary">
+              <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+              Launch simulator
+            </a>
+            <a href="#components" class="btn btn-secondary">Explore the parts</a>
+            <a href="https://github.com/fapalekrushna3916/Fire_fighter_robot" class="btn btn-ghost" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+              GitHub
+            </a>
+          </div>
+
+          <dl class="hero-stats">
+            <div class="stat"><dt><span data-count="2">2</span></dt><dd>IR flame sensors</dd></div>
+            <div class="stat"><dt><span data-count="3">3</span><small>s</small></dt><dd>water burst</dd></div>
+            <div class="stat"><dt>45°–135°</dt><dd>nozzle sweep</dd></div>
+            <div class="stat"><dt><span data-count="100">100</span><small>ms</small></dt><dd>sensing loop</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-hud" aria-hidden="true">
+          <span class="hud-chip"><svg class="icon"><use href="#i-drop"/></svg> Move to aim · click or hold to spray</span>
+          <span class="hud-chip hud-chip-fire"><svg class="icon"><use href="#i-flame"/></svg> Embers doused: <b id="heroCounter">0</b></span>
+        </div>
+      </div>
+
+      <a href="#overview" class="scroll-cue" aria-label="Scroll to overview"><span></span></a>
+    </section>
+
+    <!-- ============ OVERVIEW ============ -->
+    <section class="section" id="overview">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>01</span> Overview</p>
+          <h2>A small robot with a <span class="grad-text">big job</span></h2>
+          <p>What we built, why it matters and what we set out to learn.</p>
+        </header>
+
+        <div class="overview-grid">
+          <div class="tabs card" data-tabs data-reveal>
+            <div class="tab-list" role="tablist" aria-label="Project overview">
+              <button class="tab" role="tab" id="ov-tab-1" aria-controls="ov-panel-1" aria-selected="true">The robot</button>
+              <button class="tab" role="tab" id="ov-tab-2" aria-controls="ov-panel-2" aria-selected="false" tabindex="-1">The problem</button>
+              <button class="tab" role="tab" id="ov-tab-3" aria-controls="ov-panel-3" aria-selected="false" tabindex="-1">Objectives</button>
+              <button class="tab" role="tab" id="ov-tab-4" aria-controls="ov-panel-4" aria-selected="false" tabindex="-1">Tools</button>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="ov-panel-1" aria-labelledby="ov-tab-1">
+              <h3>What is a Fire Fighter Robot?</h3>
+              <p>
+                A robotic system that detects fire and assists in fighting it. Ours uses an
+                <mark>Arduino Uno</mark> as its brain and two <mark>IR flame sensors</mark> as its eyes.
+              </p>
+              <p>
+                When either sensor sees a flame, the robot stops its motors, the servo swings the nozzle
+                across the fire zone and the mini water pump is switched on through a driver circuit.
+              </p>
+              <ul class="check-list">
+                <li>Detects the infrared light emitted by a flame</li>
+                <li>Responds automatically, with no human input</li>
+                <li>Combines mechanical design, electronics and programming</li>
+              </ul>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="ov-panel-2" aria-labelledby="ov-tab-2" hidden>
+              <h3>Why automate firefighting?</h3>
+              <p>
+                Fire accidents seriously damage lives, property and the environment. In dangerous areas it can be
+                hard for people to get close to a fire, and manual firefighting exposes them to risk.
+              </p>
+              <p>
+                This project demonstrates how a small, low-cost robot can <mark>detect a flame and respond on its own</mark>,
+                showing how automation and robotics can keep people at a safer distance.
+              </p>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="ov-panel-3" aria-labelledby="ov-tab-3" hidden>
+              <h3>What we set out to do</h3>
+              <ul class="objective-grid">
+                <li><span>🔥</span><b>Fire detection</b>Sense a flame with electronic flame sensors.</li>
+                <li><span>🤖</span><b>Automation</b>Run the whole response from an Arduino controller.</li>
+                <li><span>🚗</span><b>Movement control</b>Drive and stop the robot with DC motors.</li>
+                <li><span>💧</span><b>Water spraying</b>Demonstrate a pump-and-nozzle mechanism.</li>
+                <li><span>⚙️</span><b>Mechanical design</b>Plan and assemble the chassis and mounts.</li>
+                <li><span>🛡️</span><b>Safety assistance</b>Explore robots for hazardous environments.</li>
+              </ul>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="ov-panel-4" aria-labelledby="ov-tab-4" hidden>
+              <h3>Software we used</h3>
+              <ul class="tool-list">
+                <li><span class="tool-icon">💻</span><div><b>Arduino IDE</b><p>Write, compile and upload the program to the Arduino Uno.</p></div></li>
+                <li><span class="tool-icon">🔧</span><div><b>Embedded C / C++</b><p>The control program that reads sensors and drives outputs.</p></div></li>
+                <li><span class="tool-icon">📐</span><div><b>SolidWorks</b><p>Mechanical design and 3D modelling of the robot parts.</p></div></li>
+              </ul>
+            </div>
+          </div>
+
+          <aside class="card spec-card" data-reveal>
+            <h3>At a glance</h3>
+            <dl class="spec-list">
+              <div><dt>Controller</dt><dd>Arduino Uno (ATmega328P)</dd></div>
+              <div><dt>Sensing</dt><dd>2 × IR flame sensor, active LOW</dd></div>
+              <div><dt>Drive</dt><dd>L298N + 2 × TT geared motors</dd></div>
+              <div><dt>Nozzle</dt><dd>Servo sweep 45° → 135° → 90°</dd></div>
+              <div><dt>Water</dt><dd>Mini pump via driver on D7</dd></div>
+              <div><dt>Firmware</dt><dd>C++ · Arduino IDE · 9600 baud log</dd></div>
+            </dl>
+            <a class="btn btn-secondary btn-block" href="#build">Build your own →</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COMPONENTS ============ -->
+    <section class="section section-alt" id="components">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>02</span> Hardware</p>
+          <h2>Meet the <span class="grad-text">parts</span></h2>
+          <p>Filter by role, search, and open any card for specs, pins and build tips.</p>
+        </header>
+
+        <div class="toolbar" data-reveal>
+          <div class="chip-group" id="partFilters" role="group" aria-label="Filter parts by role">
+            <button class="chip is-active" data-filter="all" aria-pressed="true">All</button>
+            <button class="chip" data-filter="control" aria-pressed="false">🧠 Control</button>
+            <button class="chip" data-filter="sensing" aria-pressed="false">🔥 Sensing</button>
+            <button class="chip" data-filter="actuation" aria-pressed="false">⚙️ Motion</button>
+            <button class="chip" data-filter="water" aria-pressed="false">💧 Water</button>
+            <button class="chip" data-filter="power" aria-pressed="false">🔋 Power &amp; build</button>
+          </div>
+          <label class="search-field">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="partSearch" placeholder="Search parts…" aria-label="Search parts">
+          </label>
+        </div>
+
+        <p class="result-count" id="partCount" aria-live="polite"></p>
+        <div class="parts-grid" id="partsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="section" id="how">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>03</span> Operation</p>
+          <h2>How it <span class="grad-text">works</span></h2>
+          <p>Six stages, from power-up to water spray. Press play, or click a stage or a block.</p>
+        </header>
+
+        <div class="how-grid">
+          <div class="card flow-card" data-reveal>
+            <svg class="flow-diagram" id="flowDiagram" viewBox="0 0 920 340" role="img" aria-labelledby="flowTitle">
+              <title id="flowTitle">System block diagram: battery, flame sensors, Arduino Uno, motor driver, servo and pump</title>
+              <defs>
+                <marker id="flowArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path class="flow-arrow-head" d="M0 0L10 5L0 10z"/>
+                </marker>
+                <marker id="flowArrowActive" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path class="flow-arrow-head-active" d="M0 0L10 5L0 10z"/>
+                </marker>
+              </defs>
+              <path class="flow-link" data-link="power-arduino" d="M180 170 H434"/>
+              <path class="flow-link" data-link="sensors-arduino" d="M415 76 H535 V124"/>
+              <path class="flow-link" data-link="arduino-motors" d="M630 160 H662 V56 H694"/>
+              <path class="flow-link" data-link="arduino-servo" d="M630 170 H694"/>
+              <path class="flow-link" data-link="arduino-pump" d="M630 180 H662 V284 H694"/>
+
+              <g class="flow-node" data-node="power" tabindex="0" role="button" aria-label="Stage 1: power supply">
+                <rect x="10" y="130" width="170" height="80" rx="14"/>
+                <text x="95" y="164" class="flow-title">🔋 Battery</text>
+                <text x="95" y="190" class="flow-sub">power supply</text>
+              </g>
+              <g class="flow-node" data-node="sensors" tabindex="0" role="button" aria-label="Stage 2: flame sensors">
+                <rect x="215" y="36" width="200" height="80" rx="14"/>
+                <text x="315" y="70" class="flow-title">🔥 Flame sensors</text>
+                <text x="315" y="96" class="flow-sub">A0 · A1</text>
+              </g>
+              <g class="flow-node" data-node="arduino" tabindex="0" role="button" aria-label="Stage 3: Arduino processing">
+                <rect x="440" y="130" width="190" height="80" rx="14"/>
+                <text x="535" y="164" class="flow-title">🧠 Arduino Uno</text>
+                <text x="535" y="190" class="flow-sub">reads &amp; decides</text>
+              </g>
+              <g class="flow-node" data-node="motors" tabindex="0" role="button" aria-label="Stage 4: motor control">
+                <rect x="700" y="16" width="210" height="80" rx="14"/>
+                <text x="805" y="50" class="flow-title">⚙️ L298N + motors</text>
+                <text x="805" y="76" class="flow-sub">stop</text>
+              </g>
+              <g class="flow-node" data-node="servo" tabindex="0" role="button" aria-label="Stage 5: servo sweep">
+                <rect x="700" y="130" width="210" height="80" rx="14"/>
+                <text x="805" y="164" class="flow-title">🎯 Servo nozzle</text>
+                <text x="805" y="190" class="flow-sub">sweep 45°→135°→90°</text>
+              </g>
+              <g class="flow-node" data-node="pump" tabindex="0" role="button" aria-label="Stage 6: water pump">
+                <rect x="700" y="244" width="210" height="80" rx="14"/>
+                <text x="805" y="278" class="flow-title">💧 Pump driver</text>
+                <text x="805" y="304" class="flow-sub">spray 3 s</text>
+              </g>
+            </svg>
+
+            <div class="stepper-controls">
+              <button class="btn btn-small btn-secondary" id="stepPrev" type="button" aria-label="Previous stage">←</button>
+              <button class="btn btn-small btn-primary" id="stepPlay" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span>
+              </button>
+              <button class="btn btn-small btn-secondary" id="stepNext" type="button" aria-label="Next stage">→</button>
+              <div class="step-progress" aria-hidden="true"><span id="stepProgress"></span></div>
+            </div>
+          </div>
+
+          <ol class="step-list" id="stepList" data-reveal></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SIMULATOR ============ -->
+    <section class="section section-alt" id="simulator">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>04</span> Live simulator</p>
+          <h2>Run the firmware <span class="grad-text">in your browser</span></h2>
+          <p>
+            A digital twin of <code>FireFighterRobot.ino</code>: same pins, same timings, same <code>loop()</code>.
+            Drag the flames, turn the robot and watch the pins, the code and the Serial Monitor react.
+          </p>
+        </header>
+
+        <div class="sim" data-reveal>
+          <div class="sim-toolbar card">
+            <div class="sim-tool-group">
+              <button class="btn btn-small btn-primary" id="simPlay" type="button" aria-label="Pause simulation">
+                <svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span>
+              </button>
+              <button class="btn btn-small btn-secondary" id="simStep" type="button" title="Run to the next line of code" disabled>
+                <svg class="icon" aria-hidden="true"><use href="#i-step"/></svg><span>Step</span>
+              </button>
+              <button class="btn btn-small btn-secondary" id="simReset" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg><span>Reset</span>
+              </button>
+            </div>
+
+            <div class="segmented" id="simSpeed" role="group" aria-label="Simulation speed">
+              <button type="button" data-speed="0.5">0.5×</button>
+              <button type="button" data-speed="1" class="is-active">1×</button>
+              <button type="button" data-speed="2">2×</button>
+              <button type="button" data-speed="4">4×</button>
+            </div>
+
+            <div class="sim-tool-group">
+              <button class="btn btn-small btn-secondary" id="simAddFlame" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Flame</span>
+              </button>
+              <label class="toggle"><input type="checkbox" id="simCones" checked><span class="toggle-ui"></span>Sensor cones</label>
+              <label class="toggle"><input type="checkbox" id="simSun"><span class="toggle-ui"></span>☀️ Sunlight</label>
+            </div>
+          </div>
+
+          <div class="sim-main">
+            <div class="sim-stage card">
+              <canvas id="simCanvas" tabindex="0" aria-label="Simulation arena. Drag flames and the robot; drag the ring in front of the robot to rotate it. Keys: Space pause, Q and E rotate, F add flame, Delete removes the selected flame."></canvas>
+              <div class="sim-sliders">
+                <label class="range-field">
+                  <span>Sensor sensitivity <small>(on-board pot)</small></span>
+                  <input type="range" id="simSensitivity" min="0" max="100" value="50">
+                  <output id="simSensitivityOut">≈ 60 cm</output>
+                </label>
+                <label class="range-field">
+                  <span>Robot heading</span>
+                  <input type="range" id="simHeading" min="-180" max="180" value="0" step="1">
+                  <output id="simHeadingOut">0°</output>
+                </label>
+              </div>
+              <p class="sim-hint">
+                <b>Try:</b> drag a flame in front of the robot · drag the ring to rotate · click empty floor to add a flame ·
+                double-click a flame to remove it · keys <kbd>Space</kbd> <kbd>Q</kbd>/<kbd>E</kbd> <kbd>F</kbd> <kbd>Del</kbd>
+              </p>
+            </div>
+
+            <aside class="sim-side">
+              <div class="card sim-status" id="simStatusCard" data-state="monitor">
+                <p class="sim-status-label">Robot state</p>
+                <p class="sim-state" id="simState">MONITORING</p>
+                <p class="sim-state-detail" id="simStateDetail">No flame seen. Motors stopped, nozzle centred.</p>
+                <div class="sim-metrics">
+                  <div><span>🔥 Doused</span><b id="simDoused">0</b></div>
+                  <div><span>⏱ Sim time</span><b id="simClock">0.0 s</b></div>
+                </div>
+                <div class="tank">
+                  <div class="tank-head"><span>💧 Water tank</span><output id="simTankOut">300 ml</output></div>
+                  <div class="tank-bar"><span id="simTankBar"></span></div>
+                  <button class="link-btn" id="simRefill" type="button">Refill tank</button>
+                </div>
+              </div>
+
+              <div class="card sim-io">
+                <h3>Board I/O <small>live pin levels</small></h3>
+                <ul class="pin-list" id="simPins">
+                  <li data-pin="A0"><span class="pin-name">A0</span><span class="pin-desc">LEFT_FLAME</span><span class="pin-val">HIGH</span></li>
+                  <li data-pin="A1"><span class="pin-name">A1</span><span class="pin-desc">RIGHT_FLAME</span><span class="pin-val">HIGH</span></li>
+                  <li data-pin="MOT"><span class="pin-name">D2–D5</span><span class="pin-desc">IN1–IN4</span><span class="pin-val">LOW</span></li>
+                  <li data-pin="EN"><span class="pin-name">D9 D10</span><span class="pin-desc">ENA · ENB</span><span class="pin-val">LOW</span></li>
+                  <li data-pin="D6"><span class="pin-name">D6</span><span class="pin-desc">SERVO_PIN</span><span class="pin-val">90°</span></li>
+                  <li data-pin="D7"><span class="pin-name">D7</span><span class="pin-desc">PUMP_PIN</span><span class="pin-val">LOW</span></li>
+                </ul>
+                <div class="ir-bars">
+                  <div class="ir-bar">
+                    <span>Left IR</span>
+                    <div class="ir-track"><span class="ir-fill" id="simBarL"></span><span class="ir-threshold" id="simThrL"></span></div>
+                  </div>
+                  <div class="ir-bar">
+                    <span>Right IR</span>
+                    <div class="ir-track"><span class="ir-fill" id="simBarR"></span><span class="ir-threshold" id="simThrR"></span></div>
+                  </div>
+                  <p class="ir-note">Bar = IR reaching the sensor · line = threshold set by the pot</p>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="sim-bottom">
+            <div class="card sim-trace-card">
+              <div class="panel-head">
+                <h3><code>loop()</code> trace</h3>
+                <span class="panel-sub" id="simTraceSub">running</span>
+              </div>
+              <pre class="sim-trace" id="simTrace" aria-label="Firmware loop with the currently executing line highlighted"></pre>
+            </div>
+            <div class="card sim-serial-card">
+              <div class="panel-head">
+                <h3>Serial Monitor <small>9600 baud</small></h3>
+                <div class="panel-actions">
+                  <label class="toggle toggle-small"><input type="checkbox" id="simAutoscroll" checked><span class="toggle-ui"></span>Autoscroll</label>
+                  <button class="link-btn" id="simSerialClear" type="button">Clear</button>
+                </div>
+              </div>
+              <div class="sim-serial" id="simSerial" role="log" aria-live="off"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ WIRING ============ -->
+    <section class="section" id="wiring">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>05</span> Electronics</p>
+          <h2>Trace every <span class="grad-text">wire</span></h2>
+          <p>Hover a wire or a table row to follow it. Click a module to list only its pins, and use the legend to filter signal types.</p>
+        </header>
+
+        <div class="card wiring-card" data-reveal>
+          <div class="wire-legend" id="wireLegend" role="group" aria-label="Filter wires by type">
+            <button class="legend-chip is-active" data-type="all" aria-pressed="true">All signals</button>
+            <button class="legend-chip" data-type="sense" aria-pressed="false"><i style="--c:var(--w-sense)"></i>Flame inputs</button>
+            <button class="legend-chip" data-type="dir" aria-pressed="false"><i style="--c:var(--w-dir)"></i>Motor direction</button>
+            <button class="legend-chip" data-type="pwm" aria-pressed="false"><i style="--c:var(--w-pwm)"></i>Motor enable</button>
+            <button class="legend-chip" data-type="servo" aria-pressed="false"><i style="--c:var(--w-servo)"></i>Servo</button>
+            <button class="legend-chip" data-type="pump" aria-pressed="false"><i style="--c:var(--w-pump)"></i>Pump</button>
+            <button class="legend-chip" data-type="power" aria-pressed="false"><i style="--c:var(--w-power)"></i>Power</button>
+          </div>
+
+          <p class="scroll-hint" aria-hidden="true">↔ Swipe sideways to see the whole diagram</p>
+          <div class="wiring-scroll">
+            <svg class="wiring-svg" id="wiringSvg" viewBox="0 0 960 600" role="img" aria-labelledby="wiringTitle">
+              <title id="wiringTitle">Wiring diagram of the Fire Fighter Robot</title>
+
+              <!-- wires -->
+              <g class="wires">
+                <g class="wire" data-pin="A0" data-type="sense"><path d="M240 125 H300 V215 H360"/></g>
+                <g class="wire" data-pin="A1" data-type="sense"><path d="M240 475 H320 V245 H360"/></g>
+                <g class="wire" data-pin="D2" data-type="dir"><path d="M600 200 H630 V110 H720"/></g>
+                <g class="wire" data-pin="D3" data-type="dir"><path d="M600 225 H645 V130 H720"/></g>
+                <g class="wire" data-pin="D4" data-type="dir"><path d="M600 250 H660 V150 H720"/></g>
+                <g class="wire" data-pin="D5" data-type="dir"><path d="M600 275 H675 V170 H720"/></g>
+                <g class="wire" data-pin="D9" data-type="pwm"><path d="M600 305 H690 V200 H720"/></g>
+                <g class="wire" data-pin="D10" data-type="pwm"><path d="M600 330 H705 V220 H720"/></g>
+                <g class="wire" data-pin="D6" data-type="servo"><path d="M600 365 H640 V435 H720"/></g>
+                <g class="wire" data-pin="D7" data-type="pump"><path d="M600 395 H620 V465 H480 V490"/></g>
+                <g class="wire" data-pin="VIN" data-type="power"><path d="M480 98 V150"/></g>
+                <g class="wire" data-pin="VS" data-type="power"><path d="M580 63 H720"/></g>
+                <g class="wire" data-pin="PUMPV" data-type="power"><path d="M380 63 H20 V585 H480 V560"/></g>
+                <g class="wire" data-pin="OUT12" data-type="power"><path d="M775 270 V300"/></g>
+                <g class="wire" data-pin="OUT34" data-type="power"><path d="M875 270 V300"/></g>
+                <g class="wire" data-pin="PUMPOUT" data-type="pump"><path d="M580 525 H720"/></g>
+              </g>
+
+              <!-- modules -->
+              <g class="w-comp" data-comp="battery" tabindex="0" role="button" aria-label="Battery pack">
+                <rect x="380" y="28" width="200" height="70" rx="12"/>
+                <text x="480" y="58" class="w-title">BATTERY PACK</text>
+                <text x="480" y="80" class="w-sub">e.g. 2 × 18650 · 7.4 V</text>
+              </g>
+
+              <g class="w-comp w-uno" data-comp="arduino" tabindex="0" role="button" aria-label="Arduino Uno">
+                <rect x="360" y="150" width="240" height="290" rx="16"/>
+                <text x="480" y="286" class="w-title">ARDUINO UNO</text>
+                <text x="480" y="308" class="w-sub">ATmega328P · 5 V logic</text>
+                <text x="480" y="172" class="w-pin-label">VIN</text>
+                <text x="374" y="219" class="w-pin-label" text-anchor="start">A0</text>
+                <text x="374" y="249" class="w-pin-label" text-anchor="start">A1</text>
+                <text x="374" y="384" class="w-pin-label" text-anchor="start">5V</text>
+                <text x="374" y="414" class="w-pin-label" text-anchor="start">GND</text>
+                <text x="586" y="204" class="w-pin-label" text-anchor="end">D2</text>
+                <text x="586" y="229" class="w-pin-label" text-anchor="end">D3</text>
+                <text x="586" y="254" class="w-pin-label" text-anchor="end">D4</text>
+                <text x="586" y="279" class="w-pin-label" text-anchor="end">D5</text>
+                <text x="586" y="309" class="w-pin-label" text-anchor="end">D9</text>
+                <text x="586" y="334" class="w-pin-label" text-anchor="end">D10</text>
+                <text x="586" y="369" class="w-pin-label" text-anchor="end">D6</text>
+                <text x="586" y="399" class="w-pin-label" text-anchor="end">D7</text>
+              </g>
+
+              <g class="w-comp" data-comp="flame-left" tabindex="0" role="button" aria-label="Left flame sensor">
+                <rect x="40" y="80" width="200" height="90" rx="12"/>
+                <text x="140" y="114" class="w-title">LEFT FLAME</text>
+                <text x="140" y="136" class="w-sub">DO → A0 · active LOW</text>
+              </g>
+
+              <g class="w-comp" data-comp="flame-right" tabindex="0" role="button" aria-label="Right flame sensor">
+                <rect x="40" y="430" width="200" height="90" rx="12"/>
+                <text x="140" y="464" class="w-title">RIGHT FLAME</text>
+                <text x="140" y="486" class="w-sub">DO → A1 · active LOW</text>
+              </g>
+
+              <g class="w-comp" data-comp="l298n" tabindex="0" role="button" aria-label="L298N motor driver">
+                <rect x="720" y="40" width="210" height="230" rx="12"/>
+                <text x="840" y="70" class="w-title">L298N</text>
+                <text x="840" y="90" class="w-sub">dual H-bridge</text>
+                <text x="734" y="67" class="w-pin-label" text-anchor="start">+12V</text>
+                <text x="734" y="114" class="w-pin-label" text-anchor="start">IN1</text>
+                <text x="734" y="134" class="w-pin-label" text-anchor="start">IN2</text>
+                <text x="734" y="154" class="w-pin-label" text-anchor="start">IN3</text>
+                <text x="734" y="174" class="w-pin-label" text-anchor="start">IN4</text>
+                <text x="734" y="204" class="w-pin-label" text-anchor="start">ENA</text>
+                <text x="734" y="224" class="w-pin-label" text-anchor="start">ENB</text>
+                <text x="775" y="262" class="w-pin-label">OUT1/2</text>
+                <text x="875" y="262" class="w-pin-label">OUT3/4</text>
+              </g>
+
+              <g class="w-comp" data-comp="motors" tabindex="0" role="button" aria-label="Two TT DC motors">
+                <rect x="720" y="300" width="210" height="70" rx="12"/>
+                <text x="825" y="331" class="w-title">2 × TT MOTORS</text>
+                <text x="825" y="352" class="w-sub">left · right wheel</text>
+              </g>
+
+              <g class="w-comp" data-comp="servo" tabindex="0" role="button" aria-label="Servo and nozzle">
+                <rect x="720" y="400" width="210" height="70" rx="12"/>
+                <text x="825" y="431" class="w-title">SERVO + NOZZLE</text>
+                <text x="825" y="452" class="w-sub">signal ← D6</text>
+              </g>
+
+              <g class="w-comp" data-comp="pumpdriver" tabindex="0" role="button" aria-label="Pump driver">
+                <rect x="380" y="490" width="200" height="70" rx="12"/>
+                <text x="480" y="521" class="w-title">PUMP DRIVER</text>
+                <text x="480" y="542" class="w-sub">MOSFET / relay + diode</text>
+              </g>
+
+              <g class="w-comp" data-comp="pump" tabindex="0" role="button" aria-label="Water pump and tank">
+                <rect x="720" y="500" width="210" height="70" rx="12"/>
+                <text x="825" y="531" class="w-title">WATER PUMP</text>
+                <text x="825" y="552" class="w-sub">tank · tube · nozzle</text>
+              </g>
+
+              <!-- pin dots -->
+              <g class="w-dots" aria-hidden="true">
+                <circle cx="240" cy="125" r="4"/><circle cx="360" cy="215" r="4"/>
+                <circle cx="240" cy="475" r="4"/><circle cx="360" cy="245" r="4"/>
+                <circle cx="600" cy="200" r="4"/><circle cx="600" cy="225" r="4"/><circle cx="600" cy="250" r="4"/><circle cx="600" cy="275" r="4"/>
+                <circle cx="600" cy="305" r="4"/><circle cx="600" cy="330" r="4"/><circle cx="600" cy="365" r="4"/><circle cx="600" cy="395" r="4"/>
+                <circle cx="720" cy="110" r="4"/><circle cx="720" cy="130" r="4"/><circle cx="720" cy="150" r="4"/><circle cx="720" cy="170" r="4"/>
+                <circle cx="720" cy="200" r="4"/><circle cx="720" cy="220" r="4"/><circle cx="720" cy="435" r="4"/><circle cx="480" cy="490" r="4"/>
+                <circle cx="480" cy="150" r="4"/><circle cx="720" cy="63" r="4"/>
+              </g>
+              <text x="24" y="576" class="w-note" text-anchor="start">Sensor &amp; servo VCC → 5 V and all grounds common (not drawn)</text>
+            </svg>
+          </div>
+
+          <div class="wiring-info" id="wiringInfo" aria-live="polite">
+            <b>Tip:</b> click a module in the diagram to filter the pin table.
+          </div>
+        </div>
+
+        <div class="wiring-table-wrap" data-reveal>
+          <div class="toolbar">
+            <label class="search-field">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="search" id="pinSearch" placeholder="Search pins, e.g. D7 or servo" aria-label="Search pin table">
+            </label>
+            <button class="btn btn-small btn-secondary" id="pinClear" type="button">Show all pins</button>
+          </div>
+          <div class="table-scroll card">
+            <table class="pin-table">
+              <thead>
+                <tr><th scope="col">Arduino pin</th><th scope="col">In code</th><th scope="col">Connects to</th><th scope="col">Type</th><th scope="col">Note</th></tr>
+              </thead>
+              <tbody id="pinRows"></tbody>
+            </table>
+          </div>
+
+          <div class="callouts">
+            <div class="callout callout-danger"><b>⚠️ Never power the pump from D7.</b> An Arduino pin gives about 20 mA; a pump needs hundreds. D7 only switches a MOSFET, transistor or relay module.</div>
+            <div class="callout callout-info"><b>⏚ Common ground.</b> Join the battery, L298N, pump driver, servo and Arduino grounds, or the signals have no reference.</div>
+            <div class="callout callout-tip"><b>🛠 Remove the ENA/ENB jumpers</b> on the L298N so D9 and D10 can control motor enable.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CODE ============ -->
+    <section class="section section-alt" id="code">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>06</span> Firmware</p>
+          <h2>Read the <span class="grad-text">code</span></h2>
+          <p>Loaded live from <code>firmware/FireFighterRobot</code> in the repository. Press <b>Explain</b> for a guided tour of the important lines.</p>
+        </header>
+
+        <div class="code-layout" data-reveal>
+          <div class="code-window card">
+            <div class="code-bar">
+              <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="code-tabs" role="tablist" aria-label="Firmware files">
+                <button class="code-tab is-active" role="tab" aria-selected="true" data-file="ino">FireFighterRobot.ino</button>
+                <button class="code-tab" role="tab" aria-selected="false" data-file="config">config.h</button>
+              </div>
+              <div class="code-actions">
+                <button class="icon-btn icon-btn-small" id="codeWrap" type="button" aria-pressed="false" title="Wrap long lines" aria-label="Wrap long lines">
+                  <svg class="icon" aria-hidden="true"><use href="#i-wrap"/></svg>
+                </button>
+                <button class="icon-btn icon-btn-small" id="codeDownload" type="button" title="Download file" aria-label="Download file">
+                  <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+                </button>
+                <a class="icon-btn icon-btn-small" id="codeGithub" href="https://github.com/fapalekrushna3916/Fire_fighter_robot/tree/main/firmware/FireFighterRobot" target="_blank" rel="noopener" title="Open on GitHub" aria-label="Open on GitHub">
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+                <button class="btn btn-small btn-primary" id="codeCopy" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span>
+                </button>
+              </div>
+            </div>
+            <div class="code-view" id="codeView" tabindex="0" aria-label="Source code">
+              <p class="code-loading">Loading firmware…</p>
+            </div>
+          </div>
+
+          <aside class="card explain-card" id="explainPanel">
+            <p class="eyebrow eyebrow-small"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg> Explain mode</p>
+            <h3 id="explainTitle">Take the guided tour</h3>
+            <p id="explainBody">Walk through the firmware line by line: what each part does and why it matters on the real robot.</p>
+            <div class="explain-nav">
+              <button class="btn btn-small btn-secondary" id="explainPrev" type="button" disabled>← Back</button>
+              <span class="explain-count" id="explainCount">0 / 0</span>
+              <button class="btn btn-small btn-primary" id="explainNext" type="button">Start tour →</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BUILD GUIDE ============ -->
+    <section class="section" id="build">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>07</span> Build guide</p>
+          <h2>From parts box to <span class="grad-text">first spray</span></h2>
+          <p>Ten steps. Tick them off as you go; your progress is saved in this browser.</p>
+        </header>
+
+        <div class="build-layout">
+          <aside class="card build-progress" data-reveal>
+            <div class="progress-ring" id="buildRing" style="--p:0">
+              <span id="buildPercent">0%</span>
+            </div>
+            <p class="build-progress-text" id="buildProgressText">0 of 10 steps done</p>
+            <button class="link-btn" id="buildReset" type="button">Reset progress</button>
+            <div class="callout callout-danger callout-small">
+              <b>Safety first:</b> test only with a small candle on a non-flammable surface, with an adult present and water nearby.
+            </div>
+          </aside>
+          <ol class="build-list" id="buildList" data-reveal></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ IMPACT ============ -->
+    <section class="section section-alt" id="impact">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>08</span> Impact</p>
+          <h2>Where it fits and <span class="grad-text">where it goes next</span></h2>
+          <p>Real-world uses, an honest look at strengths and limits, and the upgrade roadmap.</p>
+        </header>
+
+        <div class="tabs" data-tabs data-reveal>
+          <div class="tab-list tab-list-center" role="tablist" aria-label="Impact">
+            <button class="tab" role="tab" id="im-tab-1" aria-controls="im-panel-1" aria-selected="true">Applications</button>
+            <button class="tab" role="tab" id="im-tab-2" aria-controls="im-panel-2" aria-selected="false" tabindex="-1">Strengths &amp; limits</button>
+            <button class="tab" role="tab" id="im-tab-3" aria-controls="im-panel-3" aria-selected="false" tabindex="-1">Roadmap</button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="im-panel-1" aria-labelledby="im-tab-1">
+            <div class="apps-grid" id="appsGrid"></div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="im-panel-2" aria-labelledby="im-tab-2" hidden>
+            <div class="proscons">
+              <div class="card pros">
+                <h3>✅ Strengths</h3>
+                <ul id="prosList"></ul>
+              </div>
+              <div class="card cons">
+                <h3>⚠️ Current limits</h3>
+                <ul id="consList"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="im-panel-3" aria-labelledby="im-tab-3" hidden>
+            <ol class="roadmap" id="roadmapList"></ol>
+            <p class="roadmap-note">Got a better idea? <a href="https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=feature_request.yml" target="_blank" rel="noopener">Suggest it on GitHub →</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ QUIZ ============ -->
+    <section class="section" id="quiz">
+      <div class="container container-narrow">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>09</span> Quick quiz</p>
+          <h2>How well do you know <span class="grad-text">the robot?</span></h2>
+          <p>Eight questions, great for viva prep. Your best score is saved in this browser.</p>
+        </header>
+        <div class="card quiz-card" id="quizCard" data-reveal aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="section section-alt" id="faq">
+      <div class="container container-narrow">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>10</span> FAQ</p>
+          <h2>Questions &amp; <span class="grad-text">troubleshooting</span></h2>
+        </header>
+
+        <div class="faq-list" data-reveal>
+          <details class="faq">
+            <summary>Can this robot fight a real fire?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-body"><p>No. It is an educational prototype that shows flame detection and an automatic response. Its small tank, short range and simple sensors are not suitable for real emergencies.</p></div>
+          </details>
+          <details class="faq">
+            <summary>Why do the sensors print 1 when there is no fire?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-body"><p>Most IR flame modules are <em>active LOW</em>: their DO pin sits HIGH (1) and drops LOW (0) when infrared from a flame crosses the threshold. That is why the code uses <code>#define FLAME_ACTIVE LOW</code>.</p></div>
+          </details>
+          <details class="faq">
+            <summary>The robot never drives around. Is something broken?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-body"><p>No, that is how v1.0 works. The sketch calls <code>stopMotors()</code> in both branches, so it acts as a stationary fire guard. Driving and navigation are on the <a href="#impact">roadmap</a>.</p></div>
+          </details>
+          <details class="faq">
+            <summary>It triggers in sunlight or under lamps.<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-body"><p>Sunlight and incandescent bulbs emit the same infrared band as flames. Turn the module's potentiometer to lower the sensitivity, shade the sensors, and test indoors. Try the ☀️ Sunlight switch in the <a href="#simulator">simulator</a> to see the effect.</p></div>
+          </details>
+          <details class="faq">
+            <summary>The servo jitters or the Arduino resets when the pump starts.<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-body"><p>This is almost always power. Run the pump and motors from the battery (not the Arduino's 5 V), put a flyback diode across the pump, add a large capacitor (for example 470 µF) near the servo, and connect all grounds together.</p></div>
+          </details>
+          <details class="faq">
+            <summary>How do I change a pin or the spray time?<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-body"><p>Edit <code>config.h</code>. Every pin and timing, such as <code>PUMP_PIN</code> or <code>PUMP_ON_MS</code>, is defined there, so <code>FireFighterRobot.ino</code> does not need to change.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TEAM ============ -->
+    <section class="section" id="team">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow"><span>11</span> Team</p>
+          <h2>The people behind <span class="grad-text">the robot</span></h2>
+          <p>Engineering Project · Group 3</p>
+        </header>
+
+        <div class="team-grid" data-reveal>
+          <article class="card team-card">
+            <div class="avatar" data-initials="KF">
+              <img src="https://github.com/fapalekrushna3916.png?size=200" alt="Krushna Fapale" loading="lazy" width="96" height="96">
+            </div>
+            <h3>Krushna Fapale</h3>
+            <p class="team-role">Team member</p>
+            <a class="btn btn-small btn-secondary" href="https://github.com/fapalekrushna3916" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg> fapalekrushna3916
+            </a>
+          </article>
+          <article class="card team-card">
+            <div class="avatar" data-initials="VG">
+              <img src="https://github.com/gharevaibhav90.png?size=200" alt="Vaibhav Ghare" loading="lazy" width="96" height="96">
+            </div>
+            <h3>Vaibhav Ghare</h3>
+            <p class="team-role">Team member</p>
+            <a class="btn btn-small btn-secondary" href="https://github.com/gharevaibhav90" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg> gharevaibhav90
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CTA ============ -->
+    <section class="section section-tight">
+      <div class="container">
+        <div class="cta card" data-reveal>
+          <div class="cta-copy">
+            <h2>Project conclusion</h2>
+            <p>
+              The Fire Fighter Robot brings together an Arduino, flame sensors, motor control and a pump-driven nozzle
+              in one small educational system. It shows how mechanical engineering, electronics and automation meet
+              in a real, working machine.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="https://github.com/fapalekrushna3916/Fire_fighter_robot" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg> Star on GitHub
+              </a>
+              <a class="btn btn-secondary" href="https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new/choose" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true"><use href="#i-issue"/></svg> Open an issue
+              </a>
+            </div>
+          </div>
+          <ul class="repo-stats" aria-label="Repository statistics">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><b id="ghStars">–</b><span>stars</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-fork"/></svg><b id="ghForks">–</b><span>forks</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-issue"/></svg><b id="ghIssues">–</b><span>open issues</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <a href="#home" class="brand">
+          <svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg>
+          <span class="brand-text">FIRE<span>TECH</span></span>
+        </a>
+        <p class="footer-about">Fire Fighter Robot: an Arduino-based fire detection and extinguishing project by Engineering Group 3.</p>
+      </div>
+      <div>
+        <h3>Explore</h3>
+        <ul>
+          <li><a href="#simulator">Simulator</a></li>
+          <li><a href="#wiring">Wiring</a></li>
+          <li><a href="#code">Firmware</a></li>
+          <li><a href="#build">Build guide</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Repository</h3>
+        <ul>
+          <li><a href="https://github.com/fapalekrushna3916/Fire_fighter_robot" target="_blank" rel="noopener">Source code</a></li>
+          <li><a href="https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a></li>
+          <li><a href="https://github.com/fapalekrushna3916/Fire_fighter_robot/issues/new?template=feature_request.yml" target="_blank" rel="noopener">Request a feature</a></li>
+          <li><a href="https://github.com/fapalekrushna3916/Fire_fighter_robot/discussions" target="_blank" rel="noopener">Discussions</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 FIRETECH · Krushna Fapale &amp; Vaibhav Ghare · MIT License</p>
+      <p>Based on the original project page by <a href="https://github.com/gharevaibhav90/Fire-Figter--Robot-" target="_blank" rel="noopener">Vaibhav Ghare</a>.</p>
+    </div>
+  </footer>
+
+  <button class="back-to-top" id="backToTop" type="button" aria-label="Back to top">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+  </button>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Part details -->
+  <dialog class="modal" id="partModal" aria-labelledby="partModalTitle">
+    <div class="modal-inner">
+      <button class="icon-btn modal-close" type="button" data-close aria-label="Close">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <div id="partModalBody"></div>
+    </div>
+  </dialog>
+
+  <!-- Command palette -->
+  <dialog class="palette" id="palette" aria-label="Quick jump">
+    <div class="palette-inner">
+      <label class="palette-search">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="text" id="paletteInput" placeholder="Jump to a section or run an action…" autocomplete="off" aria-controls="paletteList">
+        <kbd>Esc</kbd>
+      </label>
+      <ul class="palette-list" id="paletteList" role="listbox"></ul>
+    </div>
+  </dialog>
+
+  <noscript><div class="noscript">This page is interactive. Please enable JavaScript to use the simulator, wiring explorer and quiz.</div></noscript>
+
+  <script src="assets/js/data.js" defer></script>
+  <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/hero.js" defer></script>
+  <script src="assets/js/simulator.js" defer></script>
+  <script src="assets/js/code-viewer.js" defer></script>
+</body>
+</html>

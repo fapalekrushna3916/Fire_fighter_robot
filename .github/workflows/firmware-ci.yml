@@ -1,0 +1,33 @@
+name: Firmware CI
+
+on:
+  push:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware-ci.yml"
+  pull_request:
+    paths:
+      - "firmware/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile for Arduino Uno
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Compile FireFighterRobot.ino
+        uses: arduino/compile-sketches@v1
+        with:
+          fqbn: arduino:avr:uno
+          sketch-paths: |
+            - firmware/FireFighterRobot
+          libraries: |
+            - name: Servo
+          enable-deltas-report: false
+          enable-warnings-report: true

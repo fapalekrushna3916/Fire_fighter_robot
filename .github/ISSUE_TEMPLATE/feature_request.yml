@@ -1,0 +1,38 @@
+name: 💡 Idea / feature request
+description: Suggest an upgrade for the robot, the firmware or the website.
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Got an idea? Great! Check the [roadmap](https://fapalekrushna3916.github.io/Fire_fighter_robot/#impact) first. If it's already there, a 👍 on the existing issue helps prioritise it.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Robot hardware
+        - Firmware
+        - Website / simulator
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should be added or improved, and why would it help?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: How could it work?
+      description: Parts, pins, code sketches, links. Anything that helps.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Want to help build it?
+      options:
+        - label: I'd like to work on this myself

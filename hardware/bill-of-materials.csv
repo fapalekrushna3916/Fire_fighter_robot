@@ -1,0 +1,12 @@
+Item,Qty,Category,Role,Connection,Notes
+Arduino Uno R3,1,Control,Main controller,USB for upload; VIN from battery,ATmega328P · 5 V logic
+IR flame sensor module,2,Sensing,Flame detection (left and right),DO → A0 (left) / A1 (right),Digital output is active LOW; sensitivity set by on-board potentiometer
+L298N dual H-bridge motor driver,1,Control,Drives both DC motors,IN1–IN4 → D2–D5; ENA → D9; ENB → D10,Remove the ENA/ENB jumpers
+TT geared DC motor with wheel,2,Motion,Drive,L298N OUT1/OUT2 and OUT3/OUT4,3–6 V DC; 1:48 gearbox (typical)
+Servo motor (e.g. SG90),1,Motion,Aims the water nozzle,Signal → D6,0–180°; 4.8–6 V supply
+Mini submersible water pump,1,Water,Water delivery,Switched by the pump driver,3–6 V DC (typical)
+Pump driver (logic-level N-MOSFET or 5 V relay module),1,Control,Lets D7 switch the pump,D7 → gate / IN,Add a 1N4007 flyback diode across the pump and a 10 kΩ gate pull-down
+Battery pack (e.g. 2 × 18650 Li-ion),1,Power,Powers the whole robot,VIN / L298N +12V / pump driver,≈ 7.4 V; add an on/off switch
+Water tank + silicone tube + nozzle,1,Water,Water system,Tube from pump to servo nozzle,Narrow nozzle tip for a longer jet
+2WD robot chassis with caster wheel,1,Structure,Carries all parts,–,Designed in SolidWorks
+Jumper wires (M–M and M–F),1 set,Wiring,Connections,–,Use thicker wire for motor and pump power
